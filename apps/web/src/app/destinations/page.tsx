@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { DESTINATIONS } from '@/lib/data';
+import { MapPin, ArrowRight } from 'lucide-react';
 
 export default function DestinationsPage() {
   return (
@@ -34,9 +35,11 @@ export default function DestinationsPage() {
                 </div>
                 <div className="card__content">
                   <h3 className="card__title">{d.name}</h3>
-                  <p className="card__subtitle">{d.region}</p>
+                  <p className="card__subtitle flex items-center gap-1">
+                    <MapPin size={12} /> {d.region}
+                  </p>
                   <p className="text-xs text-[var(--text-secondary)] mt-2 line-clamp-2">{d.description}</p>
-                  <span className="card__cta mt-3">View Destination Guide <span className="btn-arrow">→</span></span>
+                  <span className="card__cta mt-3 flex items-center gap-1">View Destination Guide <ArrowRight size={14} /></span>
                 </div>
               </Link>
             ))}

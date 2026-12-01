@@ -7,40 +7,44 @@ export default function PageEffects() {
   const pathname = usePathname();
 
   useEffect(() => {
-    // Scroll reveals
-    const reveals = document.querySelectorAll('.reveal');
-    if (reveals.length > 0) {
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('reveal--visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+    // Scroll reveals for sections, headers, and readiness cards
+    const observeReveals = () => {
+      const reveals = document.querySelectorAll('.reveal');
+      if (reveals.length === 0) return;
 
-      reveals.forEach(el => {
-        // Reset classes on route change
-        el.classList.remove('reveal--visible');
-        observer.observe(el);
+      // Ensure all section headers are immediately visible so titles never disappear
+      reveals.forEach((el) => {
+        if (el.classList.contains('section__header') || el.closest('.section__header')) {
+          el.classList.add('reveal--visible');
+        }
       });
 
-      return () => observer.disconnect();
-    }
-  }, [pathname]);
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('reveal--visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.01, rootMargin: '0px 0px 100px 0px' }
+      );
 
-  useEffect(() => {
-    // Parallax hero image
-    const handleScroll = () => {
-      const heroBg = document.querySelector('.parallax-bg') as HTMLElement;
-      if (heroBg) {
-        const scrolled = window.scrollY;
-        heroBg.style.transform = `translateY(${scrolled * 0.3}px)`;
-      }
+      reveals.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight + 100) {
+          el.classList.add('reveal--visible');
+        } else {
+          observer.observe(el);
+        }
+      });
     };
-    
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+
+    observeReveals();
+    const timer = setTimeout(observeReveals, 100);
+
+    return () => clearTimeout(timer);
   }, [pathname]);
 
   return null;

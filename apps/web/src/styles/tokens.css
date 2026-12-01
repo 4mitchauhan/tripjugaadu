@@ -12,8 +12,12 @@
   --bg-deep: #0A346A;
   --bg-mid: #215A98;
   --bg-surface: rgba(7, 27, 58, 0.6);
-  --bg-glass: rgba(7, 27, 58, 0.4);
-  --bg-card: rgba(7, 27, 58, 0.35);
+  --bg-glass: rgba(7, 27, 58, 0.58);
+  --bg-card: rgba(7, 27, 58, 0.48);
+  --surface-base: var(--bg-primary);
+  --surface-elevated: rgba(7, 27, 58, 0.72);
+  --surface-glass: rgba(1, 6, 17, 0.72);
+  --surface-glass-strong: rgba(1, 6, 17, 0.86);
 
   /* Accent */
   --color-accent: #00AEEF;
@@ -23,15 +27,31 @@
   --color-bright-blue: #4088C7;
 
   /* Text */
-  --text-primary: #F4F7FA;
-  --text-secondary: #A0ADBA;
-  --text-muted: #667586;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
   --text-accent: #00AEEF;
+  --foreground-primary: var(--text-primary);
+  --foreground-secondary: var(--text-secondary);
+  --foreground-muted: var(--text-muted);
+  --foreground-accent: var(--color-accent);
+  --foreground-accent-high-contrast: #38BDF8;
+  --foreground-on-image: #FFFFFF;
+  --foreground-on-dark: #F8FAFC;
+  --foreground-on-light: #010611;
+  --foreground-inverse: #010611;
 
   /* Borders */
-  --border-color: rgba(255, 255, 255, 0.10);
-  --border-hover: rgba(255, 255, 255, 0.20);
-  --border-active: rgba(0, 174, 239, 0.5);
+  --border-color: rgba(255, 255, 255, 0.12);
+  --border-hover: rgba(255, 255, 255, 0.30);
+  --border-active: rgba(0, 174, 239, 0.6);
+  --border-strong: rgba(255, 255, 255, 0.40);
+  --image-overlay: rgba(1, 6, 17, 0.50);
+  --image-overlay-strong: rgba(1, 6, 17, 0.82);
+  --image-text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.95);
+  --image-text-shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.85);
+  --hero-title-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 6px 20px rgba(0, 0, 0, 0.9), 0 14px 44px rgba(1, 6, 17, 0.95);
+  --hero-text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 3px 12px rgba(0, 0, 0, 0.85);
 
   /* Travel Accents (used sparingly) */
   --accent-warm: #F59E0B;

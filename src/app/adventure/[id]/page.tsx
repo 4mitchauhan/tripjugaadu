@@ -5,7 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { ADVENTURES } from '@/lib/data';
-import { useTrip } from '@/context/TripContext';
+import { useTrip, getCanonicalCity } from '@/context/TripContext';
+import { useTripCart } from '@/context/TripCartContext';
 import {
   MapPin,
   Clock,
@@ -34,9 +35,31 @@ export default function AdventureDetailPage() {
   
   const adventure = ADVENTURES.find((a) => a.id.toLowerCase() === id.toLowerCase());
   const { addToTrip, isInTrip, toggleFavorite, isFavorite } = useTrip();
+  const { addToTrip: addToCart, isInTrip: isInCart } = useTripCart();
 
-  const inTrip = adventure ? isInTrip(adventure.id) : false;
+  const inTrip = adventure ? isInCart(`adv-${adventure.id}`) || isInTrip(adventure.id) : false;
   const fav = adventure ? isFavorite(adventure.id) : false;
+
+  const handleAddAdventureToTrip = () => {
+    if (!adventure) return;
+    addToTrip(adventure, 'adventure');
+    const numericPrice = parseInt(String(adventure.price).replace(/[^0-9]/g, ''), 10) || 2999;
+    addToCart(
+      {
+        id: `adv-${adventure.id}`,
+        type: 'activity',
+        city: getCanonicalCity(adventure.location),
+        title: adventure.name,
+        image: adventure.image,
+        price: numericPrice,
+        priceUnit: 'per person',
+        duration: adventure.duration,
+        maxGuests: 10,
+        description: adventure.description,
+      },
+      { guests: selectedTravelers, timeSlot: selectedTime }
+    );
+  };
 
   const [selectedDate, setSelectedDate] = useState('13 Oct 2026');
   const [selectedTravelers, setSelectedTravelers] = useState(2);
@@ -99,7 +122,7 @@ export default function AdventureDetailPage() {
               </button>
               <button
                 type="button"
-                onClick={() => addToTrip(adventure, 'adventure')}
+                onClick={handleAddAdventureToTrip}
                 className={`btn btn--lg inline-flex items-center gap-2 ${
                   inTrip
                     ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
@@ -313,14 +336,14 @@ export default function AdventureDetailPage() {
 
                 <button
                   type="button"
-                  onClick={() => addToTrip(adventure, 'adventure')}
+                  onClick={handleAddAdventureToTrip}
                   className={`btn btn--lg btn--full mt-3 inline-flex items-center justify-center gap-2 ${
                     inTrip
                       ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
                       : 'btn--secondary'
                   }`}
                 >
-                  <Backpack size={16} /> {inTrip ? 'In Trip ✓' : '+ Add to Trip Planner'}
+                  <Backpack size={16} /> {inTrip ? 'In Trip ✓' : '+ Add to Trip Builder'}
                 </button>
 
                 <p className="text-xs text-[var(--text-muted)] text-center mt-3 flex items-center justify-center gap-1.5">

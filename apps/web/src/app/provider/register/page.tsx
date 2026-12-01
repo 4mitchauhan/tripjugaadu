@@ -2,11 +2,19 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Building2,
+  ShieldCheck,
+  CreditCard,
+  AlertCircle
+} from 'lucide-react';
 
 export default function ProviderRegisterPage() {
   const [step, setStep] = useState<number>(1);
+  const [stepError, setStepError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -27,15 +35,70 @@ export default function ProviderRegisterPage() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    if (stepError) setStepError('');
+  };
+
+  const validateStep1 = () => {
+    if (!formData.businessName.trim()) {
+      setStepError('Please enter your registered business name.');
+      return false;
+    }
+    if (!formData.email.trim() || !formData.email.includes('@')) {
+      setStepError('Please enter a valid operational email address.');
+      return false;
+    }
+    if (!formData.city.trim()) {
+      setStepError('Please enter your operational base city.');
+      return false;
+    }
+    return true;
+  };
+
+  const validateStep2 = () => {
+    if (!validateStep1()) return false;
+    if (!formData.contactPerson.trim()) {
+      setStepError('Please enter the primary contact person name.');
+      return false;
+    }
+    if (!formData.phone.trim() || formData.phone.trim().length < 8) {
+      setStepError('Please enter a valid operational phone / WhatsApp number.');
+      return false;
+    }
+    if (!formData.panNumber.trim()) {
+      setStepError('Please enter your PAN or GST registration number.');
+      return false;
+    }
+    return true;
+  };
+
+  const handleStepClick = (targetStep: number) => {
+    setStepError('');
+    if (targetStep < step) {
+      setStep(targetStep);
+      return;
+    }
+    if (targetStep === 2 && validateStep1()) {
+      setStep(2);
+    } else if (targetStep === 3 && validateStep2()) {
+      setStep(3);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validateStep2()) {
+      return;
+    }
+    if (!formData.bankAccount.trim() || !formData.ifscCode.trim()) {
+      setStepError('Please provide complete bank account and IFSC details for payouts.');
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
       // Connect to API if available, fallback gracefully
-      const res = await fetch('http://localhost:4000/api/v1/providers/register', {
+      await fetch('/api/v1/providers/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -45,7 +108,6 @@ export default function ProviderRegisterPage() {
           businessRegNo: formData.registrationNo,
         }),
       });
-      // Accept response or continue
     } catch {
       // Offline fallback handling
     } finally {
@@ -57,9 +119,7 @@ export default function ProviderRegisterPage() {
   };
 
   return (
-    <>
-      <Navigation />
-      <main className="page" style={{ paddingTop: '100px', minHeight: '100vh', background: 'var(--bg-main)' }}>
+    <main className="page" style={{ paddingTop: '100px', minHeight: '100vh', background: 'var(--bg-main)' }}>
         <div className="container" style={{ maxWidth: '800px', margin: '0 auto', padding: 'var(--space-6) var(--space-4)' }}>
           
           <div style={{ textAlign: 'center', marginBottom: 'var(--space-8)' }}>
@@ -78,27 +138,34 @@ export default function ProviderRegisterPage() {
               {/* Stepper Header */}
               <div className="steps" style={{ marginBottom: 'var(--space-8)' }}>
                 <div 
-                  className={`step ${step >= 1 ? 'step--active' : ''}`}
-                  onClick={() => setStep(1)}
+                  className={`step inline-flex items-center gap-2 ${step >= 1 ? 'step--active' : ''}`}
+                  onClick={() => handleStepClick(1)}
                   style={{ cursor: 'pointer' }}
                 >
-                  1. Business Profile
+                  <Building2 size={14} /> 1. Business Profile
                 </div>
                 <div 
-                  className={`step ${step >= 2 ? 'step--active' : ''}`}
-                  onClick={() => setStep(2)}
+                  className={`step inline-flex items-center gap-2 ${step >= 2 ? 'step--active' : ''}`}
+                  onClick={() => handleStepClick(2)}
                   style={{ cursor: 'pointer' }}
                 >
-                  2. KYC & Compliance
+                  <ShieldCheck size={14} /> 2. KYC & Compliance
                 </div>
                 <div 
-                  className={`step ${step >= 3 ? 'step--active' : ''}`}
-                  onClick={() => setStep(3)}
+                  className={`step inline-flex items-center gap-2 ${step >= 3 ? 'step--active' : ''}`}
+                  onClick={() => handleStepClick(3)}
                   style={{ cursor: 'pointer' }}
                 >
-                  3. Payout Details
+                  <CreditCard size={14} /> 3. Payout Details
                 </div>
               </div>
+
+              {stepError && (
+                <div className="mb-6 p-3 rounded-xl bg-red-950/40 border border-red-500/50 text-red-400 text-xs flex items-center gap-2">
+                  <AlertCircle size={14} className="shrink-0" />
+                  <span>{stepError}</span>
+                </div>
+              )}
 
               <form onSubmit={handleSubmit}>
                 {step === 1 && (
@@ -159,10 +226,15 @@ export default function ProviderRegisterPage() {
                     <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-4)' }}>
                       <button 
                         type="button" 
-                        className="btn btn--primary"
-                        onClick={() => setStep(2)}
+                        className="btn btn--primary inline-flex items-center gap-1.5"
+                        onClick={() => {
+                          if (validateStep1()) {
+                            setStepError('');
+                            setStep(2);
+                          }
+                        }}
                       >
-                        Continue to KYC &rarr;
+                        Continue to KYC <ArrowRight size={14} />
                       </button>
                     </div>
                   </div>
@@ -240,17 +312,25 @@ export default function ProviderRegisterPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 'var(--space-4)' }}>
                       <button 
                         type="button" 
-                        className="btn btn--secondary"
-                        onClick={() => setStep(1)}
+                        className="btn btn--secondary inline-flex items-center gap-1.5"
+                        onClick={() => {
+                          setStepError('');
+                          setStep(1);
+                        }}
                       >
-                        &larr; Back
+                        <ArrowLeft size={14} /> Back
                       </button>
                       <button 
                         type="button" 
-                        className="btn btn--primary"
-                        onClick={() => setStep(3)}
+                        className="btn btn--primary inline-flex items-center gap-1.5"
+                        onClick={() => {
+                          if (validateStep2()) {
+                            setStepError('');
+                            setStep(3);
+                          }
+                        }}
                       >
-                        Continue to Payout &rarr;
+                        Continue to Payout <ArrowRight size={14} />
                       </button>
                     </div>
                   </div>
@@ -322,10 +402,10 @@ export default function ProviderRegisterPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 'var(--space-4)' }}>
                       <button 
                         type="button" 
-                        className="btn btn--secondary"
+                        className="btn btn--secondary inline-flex items-center gap-1.5"
                         onClick={() => setStep(2)}
                       >
-                        &larr; Back
+                        <ArrowLeft size={14} /> Back
                       </button>
                       <button 
                         type="submit" 
@@ -341,16 +421,16 @@ export default function ProviderRegisterPage() {
             </div>
           ) : (
             <div className="card--info" style={{ textAlign: 'center', padding: 'var(--space-10) var(--space-6)', background: 'var(--bg-card)', border: '1px solid var(--color-accent)' }}>
-              <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'var(--color-accent-dim)', color: 'var(--color-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto var(--space-4)', fontSize: '2rem' }}>
-                ✓
+              <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'var(--color-accent-dim)', color: 'var(--color-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto var(--space-4)' }}>
+                <CheckCircle2 size={36} />
               </div>
               <h2 className="h2" style={{ color: '#fff', marginBottom: 'var(--space-2)' }}>Application Submitted for Verification</h2>
               <p style={{ color: 'var(--text-secondary)', maxWidth: '500px', margin: '0 auto var(--space-6)' }}>
                 Thank you, <strong>{formData.businessName || 'Partner'}</strong>. Your application is under review by TripJugaadu Operations. Your operator dashboard is already provisioned in sandbox mode.
               </p>
-              <div style={{ display: 'flex', gap: 'var(--space-4)', justifyContent: 'center' }}>
-                <Link href="/provider/dashboard" className="btn btn--primary">
-                  Open Operator Dashboard &rarr;
+              <div style={{ display: 'flex', gap: 'var(--space-4)', justifyContent: 'center', flexWrap: 'wrap' }}>
+                <Link href="/provider/dashboard" className="btn btn--primary inline-flex items-center gap-1.5">
+                  Open Operator Dashboard <ArrowRight size={14} />
                 </Link>
                 <Link href="/provider/listings" className="btn btn--secondary">
                   Create First Listing
@@ -361,7 +441,5 @@ export default function ProviderRegisterPage() {
 
         </div>
       </main>
-      <Footer />
-    </>
   );
 }

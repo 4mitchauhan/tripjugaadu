@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { EXPERIENCES } from '@/lib/data';
+import { Clock, MapPin, ArrowRight } from 'lucide-react';
 
 export default function ExperiencesPage() {
   return (
@@ -24,13 +25,17 @@ export default function ExperiencesPage() {
                 <img className="card__image" src={e.image} alt={e.name} loading="lazy" />
                 <div className="card__overlay"></div>
                 <div className="card__top-meta">
-                  <span className="label">{e.duration}</span>
-                  <span className="label label--accent">{e.location}</span>
+                  <span className="label flex items-center gap-1">
+                    <Clock size={11} /> {e.duration}
+                  </span>
+                  <span className="label label--accent flex items-center gap-1">
+                    <MapPin size={11} /> {e.location}
+                  </span>
                 </div>
                 <div className="card__content">
                   <h3 className="card__title">{e.name}</h3>
                   <p className="text-xs text-[var(--text-secondary)] line-clamp-2 mt-1">{e.description}</p>
-                  <span className="card__cta mt-3">Discover Experience <span className="btn-arrow">→</span></span>
+                  <span className="card__cta mt-3 flex items-center gap-1">Discover Experience <ArrowRight size={14} /></span>
                 </div>
               </Link>
             ))}

@@ -113,6 +113,11 @@ input, select, textarea {
   transition: border-color var(--transition-fast);
 }
 
+input::placeholder, select::placeholder, textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
 input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--color-accent);
@@ -157,14 +162,14 @@ input:focus, select:focus, textarea:focus {
 .label {
   font-family: var(--font-body);
   font-size: var(--text-xs);
-  font-weight: 500;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: var(--tracking-widest);
   color: var(--text-muted);
 }
 
 .label--accent {
-  color: var(--color-accent);
+  color: var(--foreground-accent-high-contrast, #38BDF8);
 }
 
 .display-text {

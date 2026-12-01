@@ -22,10 +22,10 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyMeta> = {
   AED: { code: 'AED', symbol: 'AED ', name: 'UAE Dirham', rateFromInr: 0.044, locale: 'ar-AE' },
 };
 
-export const LOCALES: Record<Locale, { label: string; flag: string }> = {
-  en: { label: 'English', flag: '🌐' },
-  hi: { label: 'हिन्दी', flag: '🇮🇳' },
-  'hi-en': { label: 'Hinglish', flag: '🇮🇳' },
+export const LOCALES: Record<Locale, { label: string; code: string }> = {
+  en: { label: 'English', code: 'EN' },
+  hi: { label: 'हिन्दी', code: 'HI' },
+  'hi-en': { label: 'Hinglish', code: 'HI-EN' },
 };
 
 export const TRANSLATIONS: Record<Locale, Record<string, string>> = {

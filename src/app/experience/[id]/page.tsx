@@ -3,7 +3,8 @@
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { EXPERIENCES } from '@/lib/data';
-import { useTrip } from '@/context/TripContext';
+import { useTrip, getCanonicalCity } from '@/context/TripContext';
+import { useTripCart } from '@/context/TripCartContext';
 import { MapPin, Clock, Compass, Users, ArrowRight, Backpack, Heart } from 'lucide-react';
 
 export default function ExperienceDetailPage() {
@@ -13,9 +14,27 @@ export default function ExperienceDetailPage() {
 
   const experience = EXPERIENCES.find((e) => e.id.toLowerCase() === id.toLowerCase());
   const { addToTrip, isInTrip, toggleFavorite, isFavorite } = useTrip();
+  const { addToTrip: addToCart, isInTrip: isInCart } = useTripCart();
 
-  const inTrip = experience ? isInTrip(experience.id) : false;
+  const inTrip = experience ? isInCart(`exp-${experience.id}`) || isInTrip(experience.id) : false;
   const fav = experience ? isFavorite(experience.id) : false;
+
+  const handleAddExpToTrip = () => {
+    if (!experience) return;
+    addToTrip(experience, 'experience');
+    addToCart({
+      id: `exp-${experience.id}`,
+      type: 'activity',
+      city: getCanonicalCity(experience.location),
+      title: experience.name,
+      image: experience.image,
+      price: 1999,
+      priceUnit: 'per person',
+      duration: experience.duration,
+      maxGuests: 8,
+      description: experience.description,
+    });
+  };
 
   if (!experience) {
     return (
@@ -68,7 +87,7 @@ export default function ExperienceDetailPage() {
             </button>
             <button
               type="button"
-              onClick={() => addToTrip(experience, 'experience')}
+              onClick={handleAddExpToTrip}
               className={`btn btn--lg inline-flex items-center gap-2 ${
                 inTrip
                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
@@ -110,7 +129,7 @@ export default function ExperienceDetailPage() {
               </div>
               <button
                 type="button"
-                onClick={() => addToTrip(experience, 'experience')}
+                onClick={handleAddExpToTrip}
                 className={`btn inline-flex items-center gap-1.5 ${
                   inTrip ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'btn--secondary'
                 }`}

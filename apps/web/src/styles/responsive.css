@@ -6,7 +6,8 @@
 /* ── TABLET (≤ 1024px) ── */
 
 @media (max-width: 1024px) {
-  .nav__links { display: none; }
+  .nav__links,
+  .nav__login-desktop { display: none; }
   .nav__hamburger { display: flex; }
 
   .hero__title { font-size: clamp(2.5rem, 7vw, 4.5rem); }
@@ -35,14 +36,6 @@
   .dest-grid__item--medium { grid-column: span 3; }
   .dest-grid__item--small { grid-column: span 2; }
   .dest-grid__item--wide { grid-column: span 4; }
-
-  .kbyg-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .kbyg-grid__cards {
-    grid-template-columns: repeat(2, 1fr);
-  }
 
   .stays-grid__item--large { grid-column: span 6; }
   .stays-grid__item--medium { grid-column: span 6; }
@@ -114,14 +107,17 @@
 
   .hero {
     min-height: 90vh;
+    padding-top: var(--nav-height);
   }
 
   .hero__title {
     font-size: clamp(2rem, 10vw, 3.5rem);
+    text-shadow: var(--hero-title-shadow);
   }
 
   .hero__subtitle {
     font-size: var(--text-base);
+    text-shadow: var(--hero-text-shadow);
   }
 
   .hero__actions {
@@ -152,10 +148,6 @@
 
   .adventure-scroll .card--poster {
     min-width: 240px;
-  }
-
-  .kbyg-grid__cards {
-    grid-template-columns: 1fr;
   }
 
   .card--poster .card__title {

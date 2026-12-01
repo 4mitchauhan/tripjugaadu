@@ -229,31 +229,6 @@
   scroll-snap-align: start;
 }
 
-/* ── KBYG (Know Before You Go) Grid ── */
-
-.kbyg-grid {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: var(--space-5);
-}
-
-.kbyg-grid__cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-4);
-}
-
-.kbyg-grid__readiness {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
 /* ── STAYS GRID ── */
 
 .stays-grid {

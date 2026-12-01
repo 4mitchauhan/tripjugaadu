@@ -11,7 +11,7 @@ export interface TripItem {
   numericPrice: number;
   image: string;
   duration: string;
-  type: 'adventure' | 'stay' | 'experience';
+  type: 'adventure' | 'stay' | 'experience' | 'restaurant';
   category?: string;
   difficulty?: string;
   rating?: string;
@@ -49,7 +49,7 @@ interface TripContextType {
   estimatedTotal: number;
   toastMessage: string | null;
   clearToast: () => void;
-  addToTrip: (item: any, type?: 'adventure' | 'stay' | 'experience') => { success: boolean; message: string };
+  addToTrip: (item: any, type?: 'adventure' | 'stay' | 'experience' | 'restaurant') => { success: boolean; message: string };
   removeFromTrip: (itemId: string) => void;
   assignToDay: (itemId: string, targetDayNumber: number) => void;
   unassignFromDay: (itemId: string, currentDayNumber: number) => void;
@@ -94,7 +94,7 @@ export function getCanonicalCity(locationStr?: string): string {
   return locationStr.split(',')[0].trim();
 }
 
-function normalizeToTripItem(raw: any, type: 'adventure' | 'stay' | 'experience' = 'adventure'): TripItem {
+function normalizeToTripItem(raw: any, type: 'adventure' | 'stay' | 'experience' | 'restaurant' = 'adventure'): TripItem {
   const loc = raw.location || raw.region || raw.name || 'India';
   const price = raw.price || (raw.numericPrice ? `₹${raw.numericPrice.toLocaleString('en-IN')}` : 'Included in Plan');
   return {
@@ -104,9 +104,9 @@ function normalizeToTripItem(raw: any, type: 'adventure' | 'stay' | 'experience'
     price: price,
     numericPrice: raw.numericPrice || parsePriceToNumber(raw.price),
     image: raw.image || 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80',
-    duration: raw.duration || raw.days || (type === 'stay' ? 'Overnight' : '2–3 Hours'),
+    duration: raw.duration || raw.days || (type === 'stay' ? 'Overnight' : type === 'restaurant' ? 'Table Reservation' : '2–3 Hours'),
     type,
-    category: raw.category || raw.difficulty || (type === 'stay' ? 'Lodging' : 'Outdoor'),
+    category: raw.category || raw.difficulty || (type === 'stay' ? 'Lodging' : type === 'restaurant' ? 'Dining & Cafe' : 'Outdoor'),
     difficulty: raw.difficulty,
     rating: typeof raw.rating === 'number' ? raw.rating.toFixed(1) : (raw.rating || '4.8'),
     reviewCount: raw.reviewCount || raw.reviews || 42,
@@ -232,7 +232,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   }, [trip]);
 
   // Add an experience to the manual trip (goes to unscheduled items first)
-  const addToTrip = useCallback((rawItem: any, type: 'adventure' | 'stay' | 'experience' = 'adventure') => {
+  const addToTrip = useCallback((rawItem: any, type: 'adventure' | 'stay' | 'experience' | 'restaurant' = 'adventure') => {
     if (!rawItem || !rawItem.id) {
       return { success: false, message: 'Invalid item selection.' };
     }

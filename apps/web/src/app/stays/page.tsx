@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { STAYS } from '@/lib/data';
+import { Star, MapPin, ArrowRight } from 'lucide-react';
 
 export default function StaysPage() {
   return (
@@ -25,14 +26,18 @@ export default function StaysPage() {
                 <div className="card__overlay"></div>
                 <div className="card__top-meta">
                   <span className="label">{s.amenities.slice(0, 3).join(' · ')}</span>
-                  <span className="label label--accent">★ {s.rating}</span>
+                  <span className="label label--accent flex items-center gap-1">
+                    <Star size={11} className="fill-amber-400 text-amber-400" /> {s.rating}
+                  </span>
                 </div>
                 <div className="card__content">
                   <h3 className="card__title">{s.name}</h3>
-                  <p className="card__subtitle">{s.location}</p>
+                  <p className="card__subtitle flex items-center gap-1">
+                    <MapPin size={12} /> {s.location}
+                  </p>
                   <div className="flex justify-between items-center mt-3">
                     <span className="text-sm font-semibold text-[var(--color-accent)]">{s.price}</span>
-                    <span className="card__cta">View Property Details <span className="btn-arrow">→</span></span>
+                    <span className="card__cta flex items-center gap-1">View Property Details <ArrowRight size={14} /></span>
                   </div>
                 </div>
               </Link>

@@ -6,15 +6,17 @@ import { usePathname } from 'next/navigation';
 import { useLocale } from '@/context/LocaleContext';
 import { Locale, CurrencyCode, LOCALES, CURRENCIES } from '@/lib/i18n';
 
-import { Search, Compass, MountainSnow, Hotel, Sparkles, Navigation as NavIcon, User, Backpack } from 'lucide-react';
-import { useTrip } from '@/context/TripContext';
+import { Search, Compass, MountainSnow, Hotel, Sparkles, User, Backpack } from 'lucide-react';
+import { useTripCart } from '@/context/TripCartContext';
+import { useAuth } from '@/context/AuthContext';
 
 export default function Navigation() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const { locale, setLocale, currency, setCurrency, t } = useLocale();
-  const { tripCount } = useTrip();
+  const { itemCount } = useTripCart();
+  const { user, isAuthenticated } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -36,15 +38,14 @@ export default function Navigation() {
         <Link href="/" className="nav__logo">
           TRIP<span>JUGAADU</span>
         </Link>
-        
+
         <div className="nav__links">
           <Link href="/explore" className="nav__link">{t('nav.explore')}</Link>
           <Link href="/adventures" className="nav__link">{t('nav.adventures')}</Link>
           <Link href="/stays" className="nav__link">{t('nav.stays')}</Link>
           <Link href="/experiences" className="nav__link">{t('nav.experiences')}</Link>
-          <Link href="/trip-builder" className="nav__link">{t('nav.trips')}</Link>
         </div>
-        
+
         <div className="nav__actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {/* Currency Switcher */}
           <div style={{ position: 'relative' }}>
@@ -104,20 +105,21 @@ export default function Navigation() {
             </select>
           </div>
 
-          {/* Trip Builder Header Icon with Live Count Badge */}
+          {/* Single Unified Trip Builder Link in Header */}
           <Link
             href="/trip-builder"
-            className="btn btn--ghost btn--sm relative flex items-center justify-center p-2"
-            aria-label={`Your trip, ${tripCount} ${tripCount === 1 ? 'experience' : 'experiences'}`}
-            title={`Your trip (${tripCount} ${tripCount === 1 ? 'experience' : 'experiences'})`}
+            aria-label={`Trip Builder, ${itemCount} items`}
+            className={`hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-200 border ${
+              pathname === '/trip-builder' || itemCount > 0
+                ? 'bg-cyan-500/15 border-cyan-400/50 text-cyan-300 hover:bg-cyan-400 hover:text-slate-950'
+                : 'bg-white/5 border-white/15 text-white/85 hover:text-white hover:bg-white/10'
+            }`}
           >
-            <Backpack size={18} strokeWidth={1.8} className="text-[var(--color-accent)]" />
-            {tripCount > 0 && (
-              <span
-                className="absolute -top-1 -right-1 bg-[var(--color-accent)] text-[#010611] text-[10px] font-bold rounded-full h-4.5 w-4.5 min-w-[18px] px-1 flex items-center justify-center shadow-md"
-                style={{ lineHeight: 1 }}
-              >
-                {tripCount}
+            <Backpack size={14} />
+            <span>Trip Builder</span>
+            {itemCount > 0 && (
+              <span className="min-w-5 h-5 px-1 rounded-full bg-cyan-400 text-slate-950 text-[10px] font-black flex items-center justify-center">
+                {itemCount}
               </span>
             )}
           </Link>
@@ -126,15 +128,24 @@ export default function Navigation() {
             <Search size={16} strokeWidth={1.8} />
           </Link>
 
-          <Link href="/login" className="btn btn--ghost btn--sm nav__login-desktop">
-            {t('nav.login')}
-          </Link>
+          {!isAuthenticated ? (
+            <>
+              <Link href="/login" className="btn btn--ghost btn--sm nav__login-desktop">
+                {t('nav.login')}
+              </Link>
 
-          <Link href="/dashboard" className="btn btn--secondary btn--sm">
-            {t('nav.dashboard')}
-          </Link>
+              <Link href="/signup" className="btn btn--secondary btn--sm">
+                Sign Up
+              </Link>
+            </>
+          ) : (
+            <Link href="/dashboard" className="btn btn--secondary btn--sm inline-flex items-center gap-1.5">
+              <User size={14} strokeWidth={2} />
+              <span>{user?.firstName || t('nav.dashboard')}</span>
+            </Link>
+          )}
 
-          <button 
+          <button
             className={`nav__hamburger ${mobileMenuOpen ? 'active' : ''}`}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle menu"
@@ -145,7 +156,7 @@ export default function Navigation() {
           </button>
         </div>
       </div>
-      
+
       <div className={`nav__mobile-menu ${mobileMenuOpen ? 'active' : ''}`}>
         <Link href="/explore" className="nav__mobile-link">
           <Compass size={16} strokeWidth={1.8} className="inline mr-2 text-[var(--color-accent)]" />
@@ -163,25 +174,38 @@ export default function Navigation() {
           <Sparkles size={16} strokeWidth={1.8} className="inline mr-2 text-[var(--color-accent)]" />
           {t('nav.experiences')}
         </Link>
-        <Link href="/trip-builder" className="nav__mobile-link flex items-center justify-between">
+        <Link
+          href="/trip-builder"
+          onClick={() => setMobileMenuOpen(false)}
+          className="nav__mobile-link flex items-center justify-between w-full text-left"
+        >
           <span className="flex items-center">
             <Backpack size={16} strokeWidth={1.8} className="inline mr-2 text-[var(--color-accent)]" />
-            {t('nav.trips')}
+            Trip Builder
           </span>
-          {tripCount > 0 && (
-            <span className="bg-[var(--color-accent)] text-[#010611] text-xs font-bold px-2 py-0.5 rounded-full">
-              {tripCount}
+          {itemCount > 0 && (
+            <span className="bg-cyan-400 text-black text-xs font-bold px-2 py-0.5 rounded-full">
+              {itemCount}
             </span>
           )}
         </Link>
-        <Link href="/dashboard" className="nav__mobile-link">
-          <User size={16} strokeWidth={1.8} className="inline mr-2 text-[var(--color-accent)]" />
-          {t('nav.dashboard')}
-        </Link>
-        <Link href="/login" className="nav__mobile-link">
-          <User size={16} strokeWidth={1.8} className="inline mr-2 text-[var(--color-accent)]" />
-          {t('nav.login')}
-        </Link>
+        {isAuthenticated ? (
+          <Link href="/dashboard" className="nav__mobile-link">
+            <User size={16} strokeWidth={1.8} className="inline mr-2 text-[var(--color-accent)]" />
+            {user?.firstName ? `${user.firstName}'s Dashboard` : t('nav.dashboard')}
+          </Link>
+        ) : (
+          <>
+            <Link href="/login" className="nav__mobile-link">
+              <User size={16} strokeWidth={1.8} className="inline mr-2 text-[var(--color-accent)]" />
+              {t('nav.login')}
+            </Link>
+            <Link href="/signup" className="nav__mobile-link">
+              <User size={16} strokeWidth={1.8} className="inline mr-2 text-[var(--color-accent)]" />
+              Create Account
+            </Link>
+          </>
+        )}
       </div>
     </nav>
   );

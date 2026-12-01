@@ -37,14 +37,6 @@
   .dest-grid__item--small { grid-column: span 2; }
   .dest-grid__item--wide { grid-column: span 4; }
 
-  .kbyg-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .kbyg-grid__cards {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .stays-grid__item--large { grid-column: span 6; }
   .stays-grid__item--medium { grid-column: span 6; }
   .stays-grid__item--small { grid-column: span 4; }
@@ -156,10 +148,6 @@
 
   .adventure-scroll .card--poster {
     min-width: 240px;
-  }
-
-  .kbyg-grid__cards {
-    grid-template-columns: 1fr;
   }
 
   .card--poster .card__title {

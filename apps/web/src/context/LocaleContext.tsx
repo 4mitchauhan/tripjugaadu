@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { Locale, CurrencyCode, LOCALES, CURRENCIES, TRANSLATIONS, convertAndFormatPrice } from '../lib/i18n';
 
 interface LocaleContextType {
@@ -92,7 +93,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
           justifyContent: 'center',
           gap: '8px'
         }}>
-          <span>⚠️ OFFLINE EXPEDITION MODE ACTIVE</span>
+          <span className="inline-flex items-center gap-1.5"><AlertTriangle size={14} strokeWidth={2} /> OFFLINE EXPEDITION MODE ACTIVE</span>
           <span style={{ opacity: 0.85, fontWeight: 400 }}>• Remote Mountain Cache Enabled. Bookings will sync on reconnection.</span>
         </div>
       )}

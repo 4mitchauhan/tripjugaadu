@@ -1,16 +1,31 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { DESTINATIONS, ADVENTURES, STAYS, EXPERIENCES } from '@/lib/data';
+import { Search, Star, ArrowRight, RotateCcw } from 'lucide-react';
 
-export default function SearchPage() {
-  const [searchTerm, setSearchTerm] = useState('Rishikesh');
-  const [category, setCategory] = useState<string>('All');
-  const [maxPrice, setMaxPrice] = useState<number>(30000);
+function SearchPageContent() {
+  const searchParams = useSearchParams();
+
+  const queryQ = searchParams?.get('q') || '';
+  const queryCategory = searchParams?.get('category') || 'All';
+  const queryBudget = searchParams?.get('budget');
+  const initialBudget = queryBudget ? parseInt(queryBudget, 10) : 50000;
+
+  const [searchTerm, setSearchTerm] = useState(queryQ || 'Rishikesh');
+  const [category, setCategory] = useState<string>(queryCategory);
+  const [maxPrice, setMaxPrice] = useState<number>(initialBudget);
   const [selectedDifficulty, setSelectedDifficulty] = useState<string[]>([]);
   const [minRating, setMinRating] = useState<number>(0);
   const [sortBy, setSortBy] = useState<string>('relevant');
+
+  useEffect(() => {
+    if (queryQ) setSearchTerm(queryQ);
+    if (queryCategory) setCategory(queryCategory);
+    if (queryBudget) setMaxPrice(parseInt(queryBudget, 10));
+  }, [queryQ, queryCategory, queryBudget]);
 
   // Build unified item pool
   const allItems = [
@@ -35,7 +50,7 @@ export default function SearchPage() {
         name: a.name,
         location: a.location,
         type: 'Adventure',
-        category: 'Adventure',
+        category: 'Adventures',
         difficulty: a.difficulty,
         duration: a.duration,
         price: a.price,
@@ -52,7 +67,7 @@ export default function SearchPage() {
         name: s.name,
         location: s.location,
         type: 'Stay',
-        category: 'Stay',
+        category: 'Stays',
         difficulty: 'Comfort',
         duration: 'Nightly',
         price: s.price,
@@ -67,12 +82,12 @@ export default function SearchPage() {
       name: e.name,
       location: e.location,
       type: 'Experience',
-      category: 'Experience',
-      difficulty: 'Cultural',
+      category: 'Experiences',
+      difficulty: 'All Levels',
       duration: e.duration,
-      price: '₹1,500',
-      numericPrice: 1500,
-      rating: 4.8,
+      price: '₹2,499',
+      numericPrice: 2499,
+      rating: 4.9,
       image: e.image,
       href: `/experience/${e.id}`
     }))
@@ -80,34 +95,33 @@ export default function SearchPage() {
 
   // Filtering
   const filtered = allItems.filter(item => {
-    // Search query
+    // Search keyword
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
-      const match = item.name.toLowerCase().includes(q) ||
-                    item.location.toLowerCase().includes(q) ||
-                    item.type.toLowerCase().includes(q);
-      if (!match) return false;
+      const matchName = item.name.toLowerCase().includes(q);
+      const matchLoc = item.location.toLowerCase().includes(q);
+      const matchType = item.type.toLowerCase().includes(q);
+      if (!matchName && !matchLoc && !matchType) return false;
     }
 
     // Category
     if (category !== 'All') {
-      if (category === 'Destinations' && item.type !== 'Destination') return false;
       if (category === 'Adventures' && item.type !== 'Adventure') return false;
+      if (category === 'Destinations' && item.type !== 'Destination') return false;
       if (category === 'Stays' && item.type !== 'Stay') return false;
       if (category === 'Experiences' && item.type !== 'Experience') return false;
     }
 
     // Price
-    if (item.numericPrice > 0 && item.numericPrice > maxPrice) return false;
-
-    // Rating
-    if (minRating > 0 && item.rating < minRating) return false;
+    if (item.numericPrice > maxPrice) return false;
 
     // Difficulty
-    if (selectedDifficulty.length > 0 && item.type === 'Adventure') {
-      const hasDiff = selectedDifficulty.some(d => item.difficulty.toLowerCase().includes(d.toLowerCase()));
-      if (!hasDiff) return false;
+    if (selectedDifficulty.length > 0) {
+      if (!selectedDifficulty.includes(item.difficulty)) return false;
     }
+
+    // Rating
+    if (item.rating < minRating) return false;
 
     return true;
   });
@@ -117,13 +131,16 @@ export default function SearchPage() {
     if (sortBy === 'priceAsc') return a.numericPrice - b.numericPrice;
     if (sortBy === 'priceDesc') return b.numericPrice - a.numericPrice;
     if (sortBy === 'rating') return b.rating - a.rating;
-    return 0;
+    return 0; // 'relevant'
   });
 
-  const toggleDifficulty = (diff: string) => {
-    setSelectedDifficulty(prev => 
-      prev.includes(diff) ? prev.filter(d => d !== diff) : [...prev, diff]
-    );
+  const handleResetFilters = () => {
+    setSearchTerm('');
+    setCategory('All');
+    setMaxPrice(50000);
+    setSelectedDifficulty([]);
+    setMinRating(0);
+    setSortBy('relevant');
   };
 
   return (
@@ -131,10 +148,7 @@ export default function SearchPage() {
       <div className="container">
         {/* Search Header Bar */}
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl p-4 md:p-5 flex items-center gap-4 mb-8 flex-wrap">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" strokeWidth="2.5">
-            <circle cx="11" cy="11" r="8"/>
-            <path d="M21 21l-4.35-4.35"/>
-          </svg>
+          <Search size={20} strokeWidth={1.8} className="text-[var(--color-accent)] shrink-0" />
           <input
             type="text"
             className="bg-transparent border-none text-white font-medium focus:outline-none flex-1 min-w-[150px]"
@@ -143,16 +157,14 @@ export default function SearchPage() {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
           <span className="text-[var(--text-muted)] hidden sm:inline">·</span>
-          <span className="label hidden sm:inline">12–15 Oct</span>
+          <span className="label hidden sm:inline">{searchParams?.get('dates') || 'Any Dates'}</span>
           <span className="text-[var(--text-muted)] hidden sm:inline">·</span>
-          <span className="label hidden sm:inline">02 Travelers</span>
+          <span className="label hidden sm:inline">{searchParams?.get('travelers') ? `${searchParams.get('travelers')} Travelers` : '02 Travelers'}</span>
           <button
-            onClick={() => {
-              setSearchTerm('');
-            }}
-            className="label label--accent cursor-pointer hover:underline"
+            onClick={handleResetFilters}
+            className="label label--accent cursor-pointer hover:underline inline-flex items-center gap-1"
           >
-            Clear Search
+            <RotateCcw size={12} /> Reset Filters
           </button>
         </div>
 
@@ -203,7 +215,11 @@ export default function SearchPage() {
                   <input
                     type="checkbox"
                     checked={selectedDifficulty.includes(diff)}
-                    onChange={() => toggleDifficulty(diff)}
+                    onChange={() => {
+                      setSelectedDifficulty(prev =>
+                        prev.includes(diff) ? prev.filter(d => d !== diff) : [...prev, diff]
+                      );
+                    }}
                   />
                   <span>{diff}</span>
                 </label>
@@ -213,31 +229,28 @@ export default function SearchPage() {
             {/* Rating */}
             <div className="filter-group">
               <h4 className="filter-group__title">Minimum Rating</h4>
-              {[
-                { label: 'Any Rating', val: 0 },
-                { label: '★ 4.5+ Rating', val: 4.5 },
-                { label: '★ 4.0+ Rating', val: 4.0 },
-              ].map((r) => (
-                <label key={r.val} className="filter-option cursor-pointer">
+              {[4.5, 4.0, 3.5].map((r) => (
+                <label key={r} className="filter-option cursor-pointer">
                   <input
                     type="radio"
                     name="rating"
-                    checked={minRating === r.val}
-                    onChange={() => setMinRating(r.val)}
+                    checked={minRating === r}
+                    onChange={() => setMinRating(minRating === r ? 0 : r)}
                   />
-                  <span>{r.label}</span>
+                  <span className="flex items-center gap-1">
+                    <Star size={13} className="fill-amber-400 text-amber-400 inline" /> {r}+ Stars
+                  </span>
                 </label>
               ))}
             </div>
           </aside>
 
           {/* Results Grid */}
-          <div>
+          <div className="search-results__main">
             <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
-              <span className="label text-sm text-[var(--text-secondary)]">
-                {sorted.length} {sorted.length === 1 ? 'Result' : 'Results'} Found
-              </span>
-
+              <p className="text-sm text-[var(--text-secondary)]">
+                Showing <strong className="text-white">{sorted.length}</strong> verified expeditions & stays
+              </p>
               <select
                 className="bg-[var(--bg-card)] border border-[var(--border-color)] text-white px-3 py-2 rounded-lg text-xs focus:outline-none"
                 value={sortBy}
@@ -254,13 +267,7 @@ export default function SearchPage() {
               <div className="p-12 text-center rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)]">
                 <p className="text-lg text-[var(--text-secondary)]">No travel results match your selected filters.</p>
                 <button
-                  onClick={() => {
-                    setSearchTerm('');
-                    setCategory('All');
-                    setMaxPrice(50000);
-                    setSelectedDifficulty([]);
-                    setMinRating(0);
-                  }}
+                  onClick={handleResetFilters}
                   className="btn btn--secondary mt-4"
                 >
                   Reset All Filters
@@ -285,7 +292,7 @@ export default function SearchPage() {
                       <p className="card__subtitle">{item.location}</p>
                       <div className="flex justify-between items-center mt-2">
                         <span className="text-sm font-semibold text-[var(--color-accent)]">{item.price}</span>
-                        <span className="card__cta">Explore <span className="btn-arrow">→</span></span>
+                        <span className="card__cta flex items-center gap-1">Explore <ArrowRight size={13} strokeWidth={2} className="btn-arrow" /></span>
                       </div>
                     </div>
                   </Link>
@@ -296,5 +303,13 @@ export default function SearchPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense fallback={<div className="pt-32 text-center text-white">Loading search results...</div>}>
+      <SearchPageContent />
+    </Suspense>
   );
 }

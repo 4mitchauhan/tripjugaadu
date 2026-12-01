@@ -9,16 +9,46 @@ export default function OfflineExpeditionBanner() {
   const [showSyncSuccess, setShowSyncSuccess] = useState<boolean>(false);
 
   useEffect(() => {
-    // Register Service Worker for Expedition Mode
+    // Register Service Worker only in production; in dev/localhost, unregister any stale SW & clear SW caches
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker
-        .register('/sw.js')
-        .then((reg) => {
-          console.log('[TripJugaadu SW] Expedition Service Worker registered:', reg.scope);
-        })
-        .catch((err) => {
-          console.warn('[TripJugaadu SW] Registration note:', err);
+      const isLocalDev =
+        process.env.NODE_ENV !== 'production' ||
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1';
+
+      if (isLocalDev) {
+        navigator.serviceWorker.getRegistrations().then((registrations) => {
+          registrations.forEach((registration) => {
+            registration.unregister();
+          });
         });
+        if ('caches' in window) {
+          caches.keys().then((keys) => {
+            keys.forEach((key) => {
+              if (key.startsWith('tj-expedition')) {
+                caches.delete(key);
+              }
+            });
+          });
+        }
+      } else {
+        const registerSW = () => {
+          navigator.serviceWorker
+            .register('/sw.js')
+            .then((reg) => {
+              console.log('[TripJugaadu SW] Expedition Service Worker registered:', reg.scope);
+            })
+            .catch((err) => {
+              console.warn('[TripJugaadu SW] Registration note:', err);
+            });
+        };
+
+        if (document.readyState === 'complete') {
+          registerSW();
+        } else {
+          window.addEventListener('load', registerSW, { once: true });
+        }
+      }
     }
 
     // Set initial network status

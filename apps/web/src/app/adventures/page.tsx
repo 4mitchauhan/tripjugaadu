@@ -3,9 +3,28 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ADVENTURES } from '@/lib/data';
+import {
+  Compass,
+  Waves,
+  Wind,
+  MountainSnow,
+  Flame,
+  Footprints,
+  ArrowRight,
+  MapPin
+} from 'lucide-react';
 
 export default function AdventuresPage() {
   const [activeFilter, setActiveFilter] = useState<'All' | 'Water' | 'Air' | 'Land' | 'Extreme' | 'Easy'>('All');
+
+  const filterConfig = [
+    { id: 'All' as const, label: 'All', icon: Compass },
+    { id: 'Water' as const, label: 'Water', icon: Waves },
+    { id: 'Air' as const, label: 'Air', icon: Wind },
+    { id: 'Land' as const, label: 'Land', icon: MountainSnow },
+    { id: 'Extreme' as const, label: 'Extreme', icon: Flame },
+    { id: 'Easy' as const, label: 'Easy', icon: Footprints },
+  ];
 
   const filteredAdventures = ADVENTURES.filter((a) => {
     if (activeFilter === 'All') return true;
@@ -31,15 +50,19 @@ export default function AdventuresPage() {
 
           {/* Filter Tags */}
           <div className="flex gap-3 mb-10 flex-wrap justify-center mt-6">
-            {(['All', 'Water', 'Air', 'Land', 'Extreme', 'Easy'] as const).map((tag) => (
-              <button
-                key={tag}
-                onClick={() => setActiveFilter(tag)}
-                className={`tag cursor-pointer ${activeFilter === tag ? 'tag--active' : ''}`}
-              >
-                {tag}
-              </button>
-            ))}
+            {filterConfig.map((item) => {
+              const IconComp = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveFilter(item.id)}
+                  className={`tag cursor-pointer inline-flex items-center gap-1.5 ${activeFilter === item.id ? 'tag--active' : ''}`}
+                >
+                  <IconComp size={14} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Results Grid */}
@@ -58,11 +81,13 @@ export default function AdventuresPage() {
                 </div>
                 <div className="card__content">
                   <h3 className="card__title">{a.name}</h3>
-                  <p className="card__subtitle">{a.location}</p>
+                  <p className="card__subtitle flex items-center gap-1">
+                    <MapPin size={12} /> {a.location}
+                  </p>
                   <p className="text-xs text-[var(--text-secondary)] line-clamp-2 mt-1">{a.description}</p>
                   <div className="flex justify-between items-center mt-3">
                     <span className="text-sm font-semibold text-[var(--color-accent)]">{a.price}</span>
-                    <span className="card__cta">Book Adventure <span className="btn-arrow">→</span></span>
+                    <span className="card__cta flex items-center gap-1">Book Adventure <ArrowRight size={14} /></span>
                   </div>
                 </div>
               </Link>

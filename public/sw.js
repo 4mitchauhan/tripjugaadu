@@ -1,15 +1,20 @@
-const CACHE_NAME = 'tj-expedition-v1';
+const CACHE_NAME = 'tj-expedition-v3';
 const PRECACHE_ASSETS = [
-  '/',
   '/offline',
-  '/explore',
-  '/trip-builder',
   '/favicon.svg',
   '/manifest.webmanifest',
 ];
 
-// Install Event: Precaching Core Expedition Assets
+const isLocalhost =
+  self.location.hostname === 'localhost' ||
+  self.location.hostname === '127.0.0.1';
+
+// Install Event: Precaching Core Expedition Assets (skip in localhost dev)
 self.addEventListener('install', (event) => {
+  if (isLocalhost) {
+    self.skipWaiting();
+    return;
+  }
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(PRECACHE_ASSETS).catch((err) => {
@@ -19,27 +24,47 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activate Event: Clean up legacy caches
+// Activate Event: Clean up legacy caches (and self-unregister on localhost dev)
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
+          if (isLocalhost || key !== CACHE_NAME) {
             return caches.delete(key);
           }
         })
       );
-    }).then(() => self.clients.claim())
+    }).then(() => {
+      if (isLocalhost) {
+        return self.registration.unregister();
+      }
+      return self.clients.claim();
+    })
   );
 });
 
 // Fetch Event: Network-First with Offline Fallback
 self.addEventListener('fetch', (event) => {
+  if (isLocalhost) {
+    return;
+  }
+
   const { request } = event;
 
   // Skip non-GET and chrome-extension schemes
   if (request.method !== 'GET' || !request.url.startsWith('http')) {
+    return;
+  }
+
+  const url = new URL(request.url);
+
+  // Never intercept Next.js build chunks, HMR streams, or RSC payloads
+  if (
+    url.pathname.startsWith('/_next/') ||
+    url.pathname.includes('webpack-hmr') ||
+    url.searchParams.has('_rsc')
+  ) {
     return;
   }
 

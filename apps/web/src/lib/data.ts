@@ -34,6 +34,9 @@ export interface Stay {
   price: string;
   image: string;
   size?: 'large' | 'medium' | 'small';
+  vibeTag?: string;
+  description?: string;
+  numericPrice?: number;
 }
 
 export interface Experience {
@@ -46,21 +49,34 @@ export interface Experience {
   accent?: 'warm' | 'violet' | 'green' | 'default';
 }
 
-export interface KbygItem {
-  icon: string;
-  label: string;
-  title: string;
-  description: string;
-}
-
 export const DESTINATIONS: Destination[] = [
+  {
+    id: 'himachal',
+    name: 'Himachal Pradesh',
+    region: 'Himachal Pradesh',
+    category: 'Romantic / Adventure',
+    days: '05 Days',
+    image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=640&q=75',
+    description: 'City of mountains — home to soaring deodar peaks, high passes, sacred rishis, and endless alpine trails.',
+    size: 'featured'
+  },
+  {
+    id: 'tehri',
+    name: 'Tehri',
+    region: 'Uttarakhand',
+    category: 'Lake Watersports & Hills',
+    days: '03 Days',
+    image: 'https://images.unsplash.com/photo-1507608869274-d3177c8bb4c7?auto=format&fit=crop&w=640&q=75',
+    description: 'Home to the turquoise Tehri Lake, floating eco-huts, Asia’s premier water sports marina, and the iconic Dobra Chanti bridge.',
+    size: 'featured'
+  },
   {
     id: 'rishikesh',
     name: 'Rishikesh',
     region: 'Uttarakhand',
     category: 'Adventure / Spiritual',
     days: '03 Days',
-    image: 'https://images.unsplash.com/photo-1588083949404-c4f1ed1323b3?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1588083949404-c4f1ed1323b3?auto=format&fit=crop&w=640&q=75',
     description: 'The adventure capital of India, nestled in the foothills of the Himalayas along the sacred Ganges.',
     size: 'featured'
   },
@@ -70,7 +86,7 @@ export const DESTINATIONS: Destination[] = [
     region: 'Himachal Pradesh',
     category: 'Adventure / Nature',
     days: '04 Days',
-    image: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=640&q=75',
     description: 'A valley of dreams surrounded by snow-capped peaks, pine forests, and rushing rivers.',
     size: 'medium'
   },
@@ -80,7 +96,7 @@ export const DESTINATIONS: Destination[] = [
     region: 'Jammu & Kashmir',
     category: 'Adventure / Nature',
     days: '07 Days',
-    image: 'https://images.unsplash.com/photo-1598091383021-15ddea10925d?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1598091383021-15ddea10925d?auto=format&fit=crop&w=640&q=75',
     description: 'The land of high passes — raw, remote, and breathtaking beyond words.',
     size: 'wide'
   },
@@ -90,7 +106,7 @@ export const DESTINATIONS: Destination[] = [
     region: 'Western India',
     category: 'Beach / Culture',
     days: '04 Days',
-    image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=640&q=75',
     description: 'Golden beaches, Portuguese heritage, and sunsets that linger in memory.',
     size: 'medium'
   },
@@ -100,7 +116,7 @@ export const DESTINATIONS: Destination[] = [
     region: 'Himachal Pradesh',
     category: 'Trekking / Nature',
     days: '03 Days',
-    image: 'https://images.unsplash.com/photo-1494783367193-149034c05e8f?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1494783367193-149034c05e8f?auto=format&fit=crop&w=640&q=75',
     description: 'A hidden gem in the Parvati Valley — trails, tranquility, and mountain magic.',
     size: 'small'
   },
@@ -110,7 +126,7 @@ export const DESTINATIONS: Destination[] = [
     region: 'Uttarakhand',
     category: 'Nature / Heritage',
     days: '03 Days',
-    image: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=640&q=75',
     description: 'The Queen of Hills — misty mornings, colonial charm, and panoramic valley views.',
     size: 'small'
   }
@@ -124,7 +140,7 @@ export const ADVENTURES: Adventure[] = [
     difficulty: 'Moderate',
     duration: '3–4 Hours',
     price: '₹3,999',
-    image: 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=640&q=75',
     description: 'Navigate thrilling Grade III & IV rapids on the sacred Ganges, surrounded by the towering Himalayan foothills.'
   },
   {
@@ -134,7 +150,7 @@ export const ADVENTURES: Adventure[] = [
     difficulty: 'Moderate–Hard',
     duration: '1–5 Days',
     price: '₹8,499',
-    image: 'https://images.unsplash.com/photo-1551632811-561732d1e306?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=640&q=75',
     description: 'Trail through dramatic alpine meadows, pine forests, and high-altitude desert passes in Himachal.'
   },
   {
@@ -144,7 +160,7 @@ export const ADVENTURES: Adventure[] = [
     difficulty: 'Extreme',
     duration: '1–2 Hours',
     price: '₹5,200',
-    image: 'https://images.unsplash.com/photo-1586348943529-beaae6c28db9?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1586348943529-beaae6c28db9?auto=format&fit=crop&w=640&q=75',
     description: 'Leap from 83 meters above a rocky riverbed — India’s highest fixed-platform bungee jump.'
   },
   {
@@ -154,7 +170,7 @@ export const ADVENTURES: Adventure[] = [
     difficulty: 'Easy–Moderate',
     duration: '30–45 Min',
     price: '₹3,200',
-    image: 'https://images.unsplash.com/photo-1507608869274-d3177c8bb4c7?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1507608869274-d3177c8bb4c7?auto=format&fit=crop&w=640&q=75',
     description: 'Soar above the Dhauladhar range from Bir Billing — the paragliding capital of India.'
   },
   {
@@ -164,7 +180,7 @@ export const ADVENTURES: Adventure[] = [
     difficulty: 'Easy',
     duration: 'Overnight',
     price: '₹2,499',
-    image: 'https://images.unsplash.com/photo-1504851149312-7a075b496cc7?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1504851149312-7a075b496cc7?auto=format&fit=crop&w=640&q=75',
     description: 'Sleep under a canopy of stars next to the whispering Parvati river with bonfire & local meals.'
   },
   {
@@ -174,7 +190,7 @@ export const ADVENTURES: Adventure[] = [
     difficulty: 'Easy–Moderate',
     duration: '2–3 Hours',
     price: '₹4,500',
-    image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=640&q=75',
     description: 'Discover vibrant coral reefs, shipwrecks, and exotic marine life off the Arabian Sea.'
   },
   {
@@ -184,7 +200,7 @@ export const ADVENTURES: Adventure[] = [
     difficulty: 'Easy',
     duration: '1 Hour',
     price: '₹1,999',
-    image: 'https://images.unsplash.com/photo-1530374036894-16864fb63b8e?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1530374036894-16864fb63b8e?auto=format&fit=crop&w=640&q=75',
     description: 'Fly across the river valley at 60 km/h on one of the longest and highest ziplines in Asia.'
   }
 ];
@@ -192,43 +208,107 @@ export const ADVENTURES: Adventure[] = [
 export const STAYS: Stay[] = [
   {
     id: 'riverside-retreat',
-    name: 'Riverside Luxury Retreat',
-    location: 'Rishikesh',
-    amenities: ['Wi-Fi', 'Pool', 'Ayurvedic Spa', 'Riverside Dining'],
+    name: 'Riverside Luxury Retreat & Glass Spa',
+    location: 'Tapovan, Rishikesh',
+    amenities: ['Ganges Infinity Deck', 'Ayurvedic Spa', 'Heated Pool', 'Riverside Dining'],
     rating: '4.8',
     price: '₹6,499/night',
-    image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80',
+    numericPrice: 6499,
+    vibeTag: 'River Facing ✨',
+    description: 'Perched over the turquoise bend of the Ganges with private cliff balconies, sunrise yoga, and heated spa pools.',
+    image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=640&q=75',
     size: 'large'
   },
   {
+    id: 'tehri-floating-huts',
+    name: 'Tehri Floating Eco Huts & Houseboats',
+    location: 'Tehri Lake, Uttarakhand',
+    amenities: ['Floating Water Balcony', 'Speedboat Transfers', 'Stargazing Deck', 'Trout Dining'],
+    rating: '4.8',
+    price: '₹5,500/night',
+    numericPrice: 5500,
+    vibeTag: 'Lake Floating 🚤',
+    description: 'Wake up floating directly on the calm emerald waters of Tehri Lake, surrounded by towering Himalayan reflections.',
+    image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=640&q=75',
+    size: 'medium'
+  },
+  {
     id: 'mountain-lodge',
-    name: 'Snow Pine Mountain Lodge',
-    location: 'Manali',
-    amenities: ['Wi-Fi', 'Fireplace', 'Himalayan Views', 'Barbeque'],
+    name: 'Snow Pine Mountain Lodge & Hearth',
+    location: 'Old Manali, Himachal',
+    amenities: ['Stone Fireplace', 'Deodar Timber Rooms', 'Himalayan Views', 'Barbeque Yard'],
     rating: '4.6',
     price: '₹4,999/night',
-    image: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800&q=80',
+    numericPrice: 4999,
+    vibeTag: 'Cozy Hearth 🔥',
+    description: 'Traditional wood-and-stone alpine chalets with crackling fireplaces and sweeping vistas of the Rohtang peaks.',
+    image: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=640&q=75',
     size: 'medium'
   },
   {
     id: 'heritage-villa',
-    name: 'Portuguese Heritage Villa',
-    location: 'Goa',
-    amenities: ['Private Pool', 'Beach Access', 'Garden Bar', 'Chef on Call'],
+    name: 'Portuguese Heritage Villa & Courtyard',
+    location: 'Assagao, Goa',
+    amenities: ['Private Plunge Pool', 'Verandah Bar', 'Chef on Call', 'Beach Access'],
     rating: '4.7',
     price: '₹9,200/night',
-    image: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?w=800&q=80',
+    numericPrice: 9200,
+    vibeTag: 'Colonial Luxury 🌴',
+    description: 'Restored 18th-century Portuguese manor in peaceful Assagao with red-oxide floors and lush garden courtyards.',
+    image: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=640&q=75',
+    size: 'medium'
+  },
+  {
+    id: 'pangong-stargazer',
+    name: 'Pangong Tso Stargazer Glamping Domes',
+    location: 'Spangmik, Ladakh',
+    amenities: ['Lakefront Pods', 'Oxygen Enriched', 'Panoramic Skylights', 'Buffet Meals'],
+    rating: '4.9',
+    price: '₹4,200/night',
+    numericPrice: 4200,
+    vibeTag: 'Milky Way Domes 🌌',
+    description: 'Insulated geodesic domes perched on the shoreline of Pangong Tso at 14,270 ft for world-class Milky Way stargazing.',
+    image: 'https://images.unsplash.com/photo-1504851149312-7a075b496cc7?auto=format&fit=crop&w=640&q=75',
+    size: 'small'
+  },
+  {
+    id: 'whispering-deodars',
+    name: 'Whispering Deodars Glass Chalet',
+    location: 'Solang Valley, Manali',
+    amenities: ['Glass Ceiling Skylight', 'Jacuzzi with Valley View', 'Private Butler', 'Heated Floors'],
+    rating: '4.9',
+    price: '₹7,200/night',
+    numericPrice: 7200,
+    vibeTag: 'Stargazer Chalet ✨',
+    description: 'Floor-to-ceiling glass chalets nestled deep within private deodar woods with uninterrupted mountain stargazing.',
+    image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=640&q=75',
     size: 'medium'
   },
   {
     id: 'alpine-camp',
-    name: 'Kasol Alpine Eco Camp',
-    location: 'Kasol',
-    amenities: ['Solar Power', 'Bonfire', 'Organic Meals', 'Trek Guides'],
+    name: 'Kasol Alpine Eco Camp & Bonfire',
+    location: 'Chalal, Kasol',
+    amenities: ['Riverside Bonfire', 'Acoustic Jam Yard', 'Organic Meals', 'Trek Guides'],
     rating: '4.5',
     price: '₹2,800/night',
-    image: 'https://images.unsplash.com/photo-1618767689160-da3fb810aad7?w=800&q=80',
+    numericPrice: 2800,
+    vibeTag: 'Acoustic Bonfire 🌲',
+    description: 'Riverside wooden cabins nestled between ancient pine groves across the cable suspension bridge in Chalal.',
+    image: 'https://images.unsplash.com/photo-1618767689160-da3fb810aad7?auto=format&fit=crop&w=640&q=75',
     size: 'small'
+  },
+  {
+    id: 'savoy-palace',
+    name: 'The Savoy Heritage Palace & Spa',
+    location: 'Library Chowk, Mussoorie',
+    amenities: ['Victorian Ballroom', 'Heated Suites', 'Historic Library Bar', 'Panoramic Valley Views'],
+    rating: '4.8',
+    price: '₹8,500/night',
+    numericPrice: 8500,
+    vibeTag: 'Colonial Elegance 👑',
+    description: 'Historic 1902 luxury palace hosting royalty with antique chandeliers, manicured lawns, and timeless Doon valley views.',
+    image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=640&q=75',
+    size: 'large'
   }
 ];
 
@@ -239,7 +319,7 @@ export const EXPERIENCES: Experience[] = [
     location: 'Varanasi',
     duration: '3–4 Hours',
     description: 'Explore narrow alleyways and savor authentic kachori-sabzi, malaiyo, and legendary Banarasi paan.',
-    image: 'https://images.unsplash.com/photo-1567337710282-00832b415979?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1567337710282-00832b415979?auto=format&fit=crop&w=640&q=75',
     accent: 'warm'
   },
   {
@@ -248,7 +328,7 @@ export const EXPERIENCES: Experience[] = [
     location: 'Jaipur',
     duration: 'Half Day',
     description: 'Immerse yourself in royal traditions with private haveli access, block printing artisans, and folk musicians.',
-    image: 'https://images.unsplash.com/photo-1599661046289-e31897846e41?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=640&q=75',
     accent: 'violet'
   },
   {
@@ -257,7 +337,7 @@ export const EXPERIENCES: Experience[] = [
     location: 'Munnar',
     duration: 'Full Day',
     description: 'Trek through emerald tea hills, discover spice orchards, and taste single-estate artisanal teas.',
-    image: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=640&q=75',
     accent: 'green'
   },
   {
@@ -266,7 +346,7 @@ export const EXPERIENCES: Experience[] = [
     location: 'Rishikesh',
     duration: '3–7 Days',
     description: 'Rejuvenate mind, body, and soul with sunrise Ganga meditation and Tibetan singing bowl sessions.',
-    image: 'https://images.unsplash.com/photo-1545389336-cf090694435e?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1545389336-cf090694435e?auto=format&fit=crop&w=640&q=75',
     accent: 'violet'
   },
   {
@@ -275,7 +355,7 @@ export const EXPERIENCES: Experience[] = [
     location: 'Leh Ladakh',
     duration: '4–5 Days',
     description: 'Capture the Milky Way arches over Pangong Tso and ancient Tibetan monasteries with expert astrophotographers.',
-    image: 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=640&q=75',
     accent: 'default'
   },
   {
@@ -284,47 +364,8 @@ export const EXPERIENCES: Experience[] = [
     location: 'Across India',
     duration: 'Varies',
     description: 'Gain unfiltered insights into indigenous cultures, local culinary arts, and oral folklore with certified local guides.',
-    image: 'https://images.unsplash.com/photo-1530789253388-582c481c54b0?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1530789253388-582c481c54b0?auto=format&fit=crop&w=640&q=75',
     accent: 'warm'
-  }
-];
-
-export const KBYG_ITEMS: KbygItem[] = [
-  {
-    icon: '🎒',
-    label: 'What to Carry',
-    title: 'Packing Essentials',
-    description: 'Check your customized packing list including waterproof cases, powerbanks, and thermal gear.'
-  },
-  {
-    icon: '👕',
-    label: 'What to Wear',
-    title: 'Dress Right',
-    description: 'Weather-appropriate quick-dry activewear, sturdy trail footwear, and modest attire for temples.'
-  },
-  {
-    icon: '✅',
-    label: 'Activity Requirements',
-    title: 'Are You Ready?',
-    description: 'Understand required fitness tiers, minimum age requirements, and medical restrictions.'
-  },
-  {
-    icon: '🧭',
-    label: 'Local Knowledge',
-    title: 'Know the Place',
-    description: 'Cultural etiquette, respectful photography tips, and local insider customs for a seamless trip.'
-  },
-  {
-    icon: 'ℹ️',
-    label: 'Important Info',
-    title: 'Stay Informed',
-    description: 'Inner line permits, safety certifications, emergency medical centers, and transport connectivity.'
-  },
-  {
-    icon: '☁️',
-    label: 'Conditions',
-    title: 'Check Conditions',
-    description: 'Real-time weather outlook, road transit advisories, river water levels, and seasonal visibility.'
   }
 ];
 

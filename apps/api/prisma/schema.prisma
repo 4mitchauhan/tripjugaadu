@@ -1,6 +1,7 @@
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+   datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 generator client {
@@ -414,4 +415,246 @@ model Notification {
   createdAt DateTime  @default(now())
 
   @@index([userId, isRead])
+}
+
+// ============================================================
+// ADMIN OPERATING SYSTEM — PHASE 1, 2 & 3 SCHEMA EXTENSIONS
+// ============================================================
+
+enum AdminRoleType {
+  SUPER_ADMIN
+  OPERATIONS_ADMIN
+  CONTENT_ADMIN
+  FINANCE_ADMIN
+  SUPPORT_ADMIN
+}
+
+enum PublishStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+}
+
+enum EnquiryStatus {
+  OPEN
+  PROVIDER_PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CONVERTED
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_FOR_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+model AdminUser {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  fullName     String
+  adminRole    AdminRoleType @default(OPERATIONS_ADMIN)
+  permissions  String[]
+  mfaEnabled   Boolean       @default(false)
+  isActive     Boolean       @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([adminRole])
+}
+
+model TripPackage {
+  id                 String        @id @default(uuid())
+  slug               String        @unique
+  destinationId      String
+  name               String
+  durationDays       Int
+  basePrice          Int
+  discountPercent    Int           @default(0)
+  heroImage          String
+  description        String
+  inclusions         String[]
+  exclusions         String[]
+  pickupDropInfo     String?
+  cancellationPolicy String?
+  terms              String?
+  seoTitle           String?
+  seoDescription     String?
+  featured           Boolean       @default(false)
+  status             PublishStatus @default(DRAFT)
+  days               PackageDay[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([destinationId, status])
+}
+
+model PackageDay {
+  id          String      @id @default(uuid())
+  packageId   String
+  package     TripPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  dayNumber   Int
+  title       String
+  summary     String
+  stayId      String?
+  activityIds String[]
+
+  @@index([packageId, dayNumber])
+}
+
+model Enquiry {
+  id               String        @id @default(uuid())
+  enquiryRef       String        @unique
+  userId           String?
+  customerName     String
+  customerEmail    String
+  customerPhone    String
+  providerId       String
+  serviceType      String        // STAY | ADVENTURE | PACKAGE
+  serviceId        String
+  serviceTitle     String
+  destination      String
+  requestedDate    DateTime
+  guests           Int           @default(2)
+  notes            String?
+  providerResponse String?
+  adminNotes       String?
+  responseDeadline DateTime
+  status           EnquiryStatus @default(PROVIDER_PENDING)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([status])
+  @@index([providerId])
+}
+
+model Refund {
+  id             String   @id @default(uuid())
+  paymentId      String
+  bookingId      String
+  amount         Int
+  reason         String
+  status         String   @default("PROCESSED") // PENDING | PROCESSED | FAILED
+  processedBy    String
+  gatewayRefundId String?
+  createdAt      DateTime @default(now())
+
+  @@index([bookingId])
+}
+
+model Payout {
+  id              String       @id @default(uuid())
+  providerId      String
+  providerName    String
+  grossAmount     Int
+  commissionFee   Int
+  refundDeduction Int          @default(0)
+  netPayable      Int
+  transactionRef  String?
+  status          PayoutStatus @default(PENDING)
+  settledAt       DateTime?
+  createdAt       DateTime     @default(now())
+
+  @@index([providerId, status])
+}
+
+model CommissionRule {
+  id               String   @id @default(uuid())
+  scopeType        String   // GLOBAL | CATEGORY | PROVIDER | ACTIVITY | PACKAGE
+  scopeId          String?
+  scopeLabel       String
+  commissionPct    Float
+  convenienceFeePct Float   @default(3.0)
+  gstOnCommissionPct Float @default(18.0)
+  isActive         Boolean  @default(true)
+  updatedAt        DateTime @updatedAt
+}
+
+model MediaAsset {
+  id         String   @id @default(uuid())
+  title      String
+  url        String
+  assetType  String   @default("IMAGE") // IMAGE | VIDEO | LOGO | BANNER
+  category   String   @default("General")
+  dimensions String?
+  sizeKb     Int?
+  uploadedBy String
+  createdAt  DateTime @default(now())
+}
+
+model CmsPage {
+  id             String        @id @default(uuid())
+  slug           String        @unique
+  title          String
+  seoTitle       String?
+  seoDescription String?
+  ogImage        String?
+  status         PublishStatus @default(PUBLISHED)
+  sections       CmsSection[]
+  updatedAt      DateTime      @updatedAt
+}
+
+model CmsSection {
+  id        String        @id @default(uuid())
+  pageId    String
+  page      CmsPage       @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  key       String
+  title     String
+  subtitle  String?
+  ctaLabel  String?
+  ctaHref   String?
+  imageUrl  String?
+  sortOrder Int           @default(0)
+  isVisible Boolean       @default(true)
+  status    PublishStatus @default(PUBLISHED)
+  updatedAt DateTime      @updatedAt
+}
+
+model SupportTicket {
+  id            String       @id @default(uuid())
+  ticketRef     String       @unique
+  customerName  String
+  customerEmail String
+  bookingRef    String?
+  category      String       // BOOKING | PAYMENT | REFUND | SAFETY | ACCOUNT
+  priority      String       @default("MEDIUM") // LOW | MEDIUM | HIGH | URGENT
+  assignedAdmin String?
+  messages      Json
+  internalNotes String?
+  status        TicketStatus @default(OPEN)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([status, priority])
+}
+
+model NotificationTemplate {
+  id        String   @id @default(uuid())
+  eventKey  String   @unique
+  channel   String   @default("ALL") // EMAIL | SMS | WHATSAPP | IN_APP | ALL
+  subject   String
+  body      String
+  isActive  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model SystemSetting {
+  key       String   @id
+  group     String   // GENERAL | BOOKING | PAYMENTS | NOTIFICATIONS | SEO | MAINTENANCE
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
 }

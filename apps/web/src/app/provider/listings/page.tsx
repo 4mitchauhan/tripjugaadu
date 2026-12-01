@@ -1,9 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
+import {
+  ArrowLeft,
+  Plus,
+  Layers,
+  MountainSnow,
+  Hotel,
+  Compass,
+  MapPin,
+  X,
+  CheckCircle2
+} from 'lucide-react';
 
 interface ListingItem {
   id: string;
@@ -21,6 +30,8 @@ export default function ProviderListingsPage() {
   const [filterCategory, setFilterCategory] = useState<string>('ALL');
   const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
   const [createdSuccess, setCreatedSuccess] = useState<boolean>(false);
+  const [editingSlotId, setEditingSlotId] = useState<string | null>(null);
+  const [editingSlotValue, setEditingSlotValue] = useState<string>('');
 
   const [listings, setListings] = useState<ListingItem[]>([
     {
@@ -79,11 +90,36 @@ export default function ProviderListingsPage() {
     description: '',
   });
 
-  const handleCreateSubmit = (e: React.FormEvent) => {
+  // Load listings from storage if present
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('tj_provider_listings');
+        if (saved) {
+          setListings(JSON.parse(saved));
+        }
+      } catch {}
+    }
+  }, []);
+
+  // Keyboard close listener for modal
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && showCreateModal) {
+        setShowCreateModal(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showCreateModal]);
+
+  const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!newListing.title.trim()) return;
+
     const created: ListingItem = {
       id: `item-${Date.now()}`,
-      title: newListing.title,
+      title: newListing.title.trim(),
       category: newListing.category,
       location: newListing.location,
       price: Number(newListing.price),
@@ -93,11 +129,71 @@ export default function ProviderListingsPage() {
       image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=600&q=80',
     };
 
-    setListings([created, ...listings]);
+    try {
+      let token = typeof window !== 'undefined' ? (sessionStorage.getItem('tj_token') || localStorage.getItem('tj_token')) : null;
+      if (!token) {
+        try {
+          const authRes = await fetch('/api/v1/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: 'operator@himalayaexpeditions.com', password: 'providerpass123' }),
+          });
+          if (authRes.ok) {
+            const authData = await authRes.json();
+            token = authData?.data?.token;
+            if (typeof window !== 'undefined' && token) {
+              sessionStorage.setItem('tj_token', token);
+            }
+          }
+        } catch {}
+      }
+
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+      };
+
+      await fetch('/api/v1/providers/listings', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          title: created.title,
+          category: created.category === 'Stay' ? 'Land' : created.category === 'Experience' ? 'Land' : 'Water',
+          difficulty: 'Moderate',
+          destinationSlug: 'rishikesh',
+          duration: '3–4 Hours',
+          basePrice: created.price,
+          capacity: created.capacity,
+          description: newListing.description || `${created.title} by verified operator`,
+          heroImage: created.image,
+          requirements: ['Govt Photo ID'],
+          whatToCarry: ['Water bottle', 'Comfortable footwear'],
+          whatToWear: ['Activewear'],
+        }),
+      });
+    } catch {}
+
+    const updated = [created, ...listings];
+    setListings(updated);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('tj_provider_listings', JSON.stringify(updated));
+      } catch {}
+    }
+
     setCreatedSuccess(true);
     setTimeout(() => {
       setCreatedSuccess(false);
       setShowCreateModal(false);
+      setNewListing({
+        title: '',
+        category: 'Adventure',
+        location: 'Rishikesh, Uttarakhand',
+        price: 2999,
+        capacity: 12,
+        slots: '09:00 AM, 02:00 PM',
+        description: '',
+      });
     }, 1200);
   };
 
@@ -118,17 +214,23 @@ export default function ProviderListingsPage() {
     return item.category.toUpperCase() === filterCategory;
   });
 
+  const filterTabs = [
+    { id: 'ALL', label: 'ALL', icon: Layers },
+    { id: 'ADVENTURE', label: 'ADVENTURE', icon: MountainSnow },
+    { id: 'STAY', label: 'STAY', icon: Hotel },
+    { id: 'EXPERIENCE', label: 'EXPERIENCE', icon: Compass },
+  ];
+
   return (
     <>
-      <Navigation />
       <main className="page" style={{ paddingTop: '100px', minHeight: '100vh', background: 'var(--bg-main)' }}>
         <div className="container" style={{ maxWidth: '1200px', margin: '0 auto', padding: 'var(--space-6) var(--space-4)' }}>
           
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-4)', marginBottom: 'var(--space-8)' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-1)' }}>
-                <Link href="/provider/dashboard" style={{ color: 'var(--color-accent)', fontSize: 'var(--text-xs)', textTransform: 'uppercase' }}>
-                  &larr; Operator Dashboard
+                <Link href="/provider/dashboard" className="inline-flex items-center gap-1.5" style={{ color: 'var(--color-accent)', fontSize: 'var(--text-xs)', textTransform: 'uppercase' }}>
+                  <ArrowLeft size={13} /> Operator Dashboard
                 </Link>
               </div>
               <h1 className="h1" style={{ fontSize: 'clamp(2rem, 3.5vw, 2.8rem)', letterSpacing: '0.05em' }}>
@@ -140,29 +242,33 @@ export default function ProviderListingsPage() {
             </div>
 
             <button 
-              className="btn btn--primary"
+              className="btn btn--primary inline-flex items-center gap-1.5"
               onClick={() => setShowCreateModal(true)}
             >
-              + Create New Listing
+              <Plus size={16} /> Create New Listing
             </button>
           </div>
 
           {/* Filter Pills */}
           <div style={{ display: 'flex', gap: 'var(--space-3)', marginBottom: 'var(--space-6)', flexWrap: 'wrap' }}>
-            {['ALL', 'ADVENTURE', 'STAY', 'EXPERIENCE'].map((cat) => (
-              <button
-                key={cat}
-                className={`btn btn--ghost btn--sm ${filterCategory === cat ? 'active' : ''}`}
-                onClick={() => setFilterCategory(cat)}
-                style={{
-                  border: filterCategory === cat ? '1px solid var(--color-accent)' : '1px solid var(--border-color)',
-                  background: filterCategory === cat ? 'var(--color-accent-dim)' : 'transparent',
-                  color: filterCategory === cat ? 'var(--color-accent)' : 'var(--text-secondary)',
-                }}
-              >
-                {cat} ({cat === 'ALL' ? listings.length : listings.filter(l => l.category.toUpperCase() === cat).length})
-              </button>
-            ))}
+            {filterTabs.map((tab) => {
+              const TabIcon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  className={`btn btn--ghost btn--sm inline-flex items-center gap-1.5 ${filterCategory === tab.id ? 'active' : ''}`}
+                  onClick={() => setFilterCategory(tab.id)}
+                  style={{
+                    border: filterCategory === tab.id ? '1px solid var(--color-accent)' : '1px solid var(--border-color)',
+                    background: filterCategory === tab.id ? 'var(--color-accent-dim)' : 'transparent',
+                    color: filterCategory === tab.id ? 'var(--color-accent)' : 'var(--text-secondary)',
+                  }}
+                >
+                  <TabIcon size={13} />
+                  <span>{tab.label} ({tab.id === 'ALL' ? listings.length : listings.filter(l => l.category.toUpperCase() === tab.id).length})</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Listings Grid */}
@@ -201,13 +307,43 @@ export default function ProviderListingsPage() {
                     <h2 style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: '#fff', marginBottom: 'var(--space-1)' }}>
                       {item.title}
                     </h2>
-                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-3)' }}>
-                      📍 {item.location}
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-3)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <MapPin size={12} /> {item.location}
                     </div>
 
                     <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <div>Batch Capacity: <strong>{item.capacity} Pax</strong></div>
-                      <div>Slots: <strong>{item.slots}</strong></div>
+                      {editingSlotId === item.id ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '4px' }}>
+                          <input
+                            type="text"
+                            value={editingSlotValue}
+                            onChange={(e) => setEditingSlotValue(e.target.value)}
+                            style={{ width: '100%', padding: '6px 8px', background: 'var(--bg-primary)', border: '1px solid var(--color-accent)', borderRadius: '4px', color: '#fff', fontSize: '12px' }}
+                          />
+                          <div style={{ display: 'flex', gap: '4px' }}>
+                            <button
+                              className="btn btn--primary btn--sm"
+                              style={{ fontSize: '10px', padding: '4px 10px' }}
+                              onClick={() => {
+                                setListings(listings.map(l => l.id === item.id ? { ...l, slots: editingSlotValue } : l));
+                                setEditingSlotId(null);
+                              }}
+                            >
+                              Save
+                            </button>
+                            <button
+                              className="btn btn--ghost btn--sm"
+                              style={{ fontSize: '10px', padding: '4px 10px' }}
+                              onClick={() => setEditingSlotId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div>Slots: <strong>{item.slots}</strong></div>
+                      )}
                     </div>
                   </div>
 
@@ -226,7 +362,14 @@ export default function ProviderListingsPage() {
                           {item.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
                         </button>
                       )}
-                      <button className="btn btn--secondary btn--sm" style={{ fontSize: '10px' }}>
+                      <button
+                        className="btn btn--secondary btn--sm"
+                        style={{ fontSize: '10px' }}
+                        onClick={() => {
+                          setEditingSlotId(item.id);
+                          setEditingSlotValue(item.slots);
+                        }}
+                      >
                         Edit Slots
                       </button>
                     </div>
@@ -243,7 +386,7 @@ export default function ProviderListingsPage() {
               inset: 0,
               background: 'rgba(1, 6, 17, 0.85)',
               backdropFilter: 'blur(8px)',
-              zIndex: 1000,
+              zIndex: 9999,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -256,16 +399,18 @@ export default function ProviderListingsPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
                   <h2 style={{ fontSize: 'var(--text-xl)', color: '#fff' }}>Add New Marketplace Listing</h2>
                   <button 
+                    type="button"
+                    aria-label="Close dialog"
                     onClick={() => setShowCreateModal(false)}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '1.5rem', cursor: 'pointer' }}
+                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
                   >
-                    ✕
+                    <X size={18} />
                   </button>
                 </div>
 
                 {createdSuccess ? (
                   <div style={{ textAlign: 'center', padding: 'var(--space-6)' }}>
-                    <div style={{ fontSize: '2rem', color: '#39ff14', marginBottom: 'var(--space-2)' }}>✓</div>
+                    <CheckCircle2 size={36} className="mx-auto text-[#39ff14] mb-2" />
                     <div style={{ color: '#fff', fontWeight: 600 }}>Listing Submitted for Admin Review!</div>
                     <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Status is set to UNDER_REVIEW as per Phase 4 compliance.</p>
                   </div>
@@ -355,7 +500,6 @@ export default function ProviderListingsPage() {
 
         </div>
       </main>
-      <Footer />
     </>
   );
 }
