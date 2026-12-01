@@ -262,20 +262,38 @@ export function AdminShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#010611] text-[#F8FAFC] flex pt-16">
-      {/* Persistent Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-white/10 bg-[#030C1E] sticky top-16 h-[calc(100vh-4rem)]">
+    <div className="min-h-dvh bg-[#010611] text-[#F8FAFC] flex pt-16 pb-[env(safe-area-inset-bottom)]">
+      {/* Persistent MacBook / Desktop Sidebar */}
+      <aside className="hidden lg:block w-60 xl:w-64 shrink-0 border-r border-white/10 bg-[#030C1E] sticky top-16 h-[calc(100dvh-4rem)]">
         {SidebarContent}
       </aside>
 
-      {/* Mobile Drawer Sidebar */}
+      {/* Mobile & Tablet Drawer Sidebar */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-72 bg-[#030C1E] border-r border-white/15 h-full">
-            {SidebarContent}
+          <div className="w-[82vw] max-w-72 bg-[#030C1E] border-r border-white/15 h-full flex flex-col">
+            <form
+              onSubmit={(e) => {
+                handleGlobalSearch(e);
+                setMobileNavOpen(false);
+              }}
+              className="p-3 border-b border-white/10 sm:hidden"
+            >
+              <div className="relative">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+                <input
+                  type="search"
+                  value={globalSearch}
+                  onChange={(e) => setGlobalSearch(e.target.value)}
+                  placeholder="Search bookings, guests..."
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#010611] border border-white/15 text-xs text-white"
+                />
+              </div>
+            </form>
+            <div className="flex-1 min-h-0 overflow-hidden">{SidebarContent}</div>
           </div>
           <div
-            className="flex-1 bg-black/70"
+            className="flex-1 bg-black/70 backdrop-blur-xs"
             onClick={() => setMobileNavOpen(false)}
           />
         </div>

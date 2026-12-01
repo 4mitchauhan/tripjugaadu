@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bebas_Neue, Inter } from "next/font/google";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
@@ -31,6 +31,14 @@ export const metadata: Metadata = {
   title: "TripJugaadu — Travel Smarter. Explore Deeper.",
   description: "Discover India's most incredible destinations, adventures, and experiences.",
   manifest: "/manifest.webmanifest",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: "#010611",
 };
 
 export default function RootLayout({

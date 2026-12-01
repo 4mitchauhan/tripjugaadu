@@ -47,8 +47,8 @@ export default function Navigation() {
         </div>
 
         <div className="nav__actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {/* Currency Switcher */}
-          <div style={{ position: 'relative' }}>
+          {/* Currency Switcher (shown inline on Tablet/MacBook, inside menu on small phones) */}
+          <div className="hidden md:block relative">
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
@@ -76,8 +76,8 @@ export default function Navigation() {
             </select>
           </div>
 
-          {/* Language Switcher */}
-          <div style={{ position: 'relative' }}>
+          {/* Language Switcher (shown inline on Tablet/MacBook, inside menu on small phones) */}
+          <div className="hidden md:block relative">
             <select
               value={locale}
               onChange={(e) => setLocale(e.target.value as Locale)}
@@ -206,6 +206,34 @@ export default function Navigation() {
             </Link>
           </>
         )}
+
+        {/* Currency & Language Controls on Mobile Phones */}
+        <div className="pt-3 mt-2 border-t border-white/10 grid grid-cols-2 gap-2 md:hidden">
+          <select
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+            aria-label="Mobile currency selector"
+            className="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/15 text-xs font-semibold text-white"
+          >
+            {(Object.keys(CURRENCIES) as CurrencyCode[]).map((code) => (
+              <option key={code} value={code} className="bg-[#0a101d] text-white">
+                {CURRENCIES[code].symbol} {code}
+              </option>
+            ))}
+          </select>
+          <select
+            value={locale}
+            onChange={(e) => setLocale(e.target.value as Locale)}
+            aria-label="Mobile language selector"
+            className="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/15 text-xs font-semibold text-white"
+          >
+            {(Object.keys(LOCALES) as Locale[]).map((loc) => (
+              <option key={loc} value={loc} className="bg-[#0a101d] text-white">
+                {LOCALES[loc].label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
     </nav>
   );

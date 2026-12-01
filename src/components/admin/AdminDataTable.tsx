@@ -133,7 +133,7 @@ export function AdminDataTable<T extends { id: string }>({
           </div>
 
           {statusOptions && statusOptions.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap max-w-full">
               {['ALL', ...statusOptions].map((st) => (
                 <button
                   key={st}
@@ -142,7 +142,7 @@ export function AdminDataTable<T extends { id: string }>({
                     setStatusFilter(st);
                     setPage(1);
                   }}
-                  className={`px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-colors ${
+                  className={`px-2.5 py-2 sm:py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-colors whitespace-nowrap shrink-0 ${
                     statusFilter === st
                       ? 'bg-[#00AEEF]/20 border-[#00AEEF] text-white'
                       : 'bg-[#010611]/70 border-white/12 text-[#94A3B8] hover:text-white'

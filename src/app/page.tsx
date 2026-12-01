@@ -105,8 +105,8 @@ export default async function Home() {
         id="hero"
       >
         <section
-          className="hero sticky top-0 h-screen w-full flex flex-col justify-center items-center text-center overflow-hidden"
-          style={{ position: 'sticky', top: 0, height: '100vh' }}
+          className="hero sticky top-0 min-h-dvh h-dvh w-full flex flex-col justify-center items-center text-center overflow-hidden"
+          style={{ position: 'sticky', top: 0 }}
         >
           {/* CINEMATIC SCROLL-CONTROLLED 150-FRAME 8K CANVAS */}
           <CinematicHeroCanvas />

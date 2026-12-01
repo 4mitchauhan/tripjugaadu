@@ -248,6 +248,78 @@
   .hotel-gallery > *:not(.hotel-gallery__main) {
     display: none;
   }
+
+  /* Mobile Phone Ergonomics: prevent iOS Safari input auto-zoom + crisp touch targets */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .btn,
+  .nav__mobile-link {
+    min-height: 44px;
+  }
+
+  .hero-scroll-container {
+    height: 220vh !important;
+  }
+
+  .hero {
+    min-height: 100dvh;
+    height: 100dvh;
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .nav {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+/* ── MACBOOK 13" / 14" & SHORT LAPTOP VIEWPORTS (1025px–1536px) ── */
+
+@media (min-width: 1025px) and (max-width: 1536px) {
+  .container {
+    max-width: 1240px;
+  }
+
+  .hero__title {
+    font-size: clamp(3.5rem, 6.2vw, 5.75rem);
+    line-height: 0.94;
+  }
+
+  .hero__subtitle {
+    margin-bottom: 1.25rem;
+  }
+}
+
+@media (min-width: 1025px) and (max-height: 820px) {
+  .hero__content {
+    padding-top: 2.5rem;
+  }
+
+  .hero__title {
+    font-size: clamp(3rem, 5.6vw, 4.75rem);
+  }
+
+  .hero__search {
+    margin-top: 1.25rem;
+  }
+}
+
+/* ── TABLET LANDSCAPE & IPAD PRO (769px–1180px) ── */
+
+@media (min-width: 769px) and (max-width: 1180px) {
+  .container {
+    padding: 0 var(--space-6);
+  }
+
+  .hero {
+    min-height: 100dvh;
+    height: 100dvh;
+  }
 }
 
 /* ── SMALL MOBILE (≤ 375px) ── */
