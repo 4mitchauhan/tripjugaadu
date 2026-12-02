@@ -8,6 +8,14 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// The Next.js app at the repo root imports `@prisma/client` from the root
+// node_modules. Without an explicit output, Prisma generates only into the
+// client nearest this schema (apps/api), leaving the root client as an empty stub.
+generator webClient {
+  provider = "prisma-client-js"
+  output   = "../../../node_modules/.prisma/client"
+}
+
 enum Role {
   USER
   PROVIDER
