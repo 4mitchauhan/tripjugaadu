@@ -2,13 +2,16 @@
   "name": "tripjugaadu",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "prisma": {
     "schema": "apps/api/prisma/schema.prisma"
   },
   "scripts": {
     "dev": "next dev",
     "dev:api": "npm --prefix apps/api run dev",
-    "build": "next build",
+    "build": "node scripts/ensure-prisma-client.mjs && next build",
     "start": "next start",
     "lint": "eslint"
   },

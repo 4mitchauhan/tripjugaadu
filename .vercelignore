@@ -1,0 +1,6 @@
+apps/web
+apps/api/node_modules
+apps/api/dist
+archives
+_phase1_prototype
+public/*.zip

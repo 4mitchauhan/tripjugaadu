@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { completePasswordReset } from '@/lib/auth/serverStore';
+import {
+  completePasswordReset,
+  ensureAuthHydrated,
+  persistAuthUsersAsync,
+} from '@/lib/auth/serverStore';
 import { clearSessionCookie } from '@/lib/auth/cookies';
 
 export async function POST(req: NextRequest) {
   try {
+    await ensureAuthHydrated();
     const body = await req.json().catch(() => null);
     if (!body || typeof body.resetToken !== 'string' || typeof body.newPassword !== 'string') {
       return NextResponse.json(
@@ -23,6 +28,8 @@ export async function POST(req: NextRequest) {
         { status: result.status }
       );
     }
+
+    await persistAuthUsersAsync();
 
     const res = NextResponse.json({
       status: 'success',

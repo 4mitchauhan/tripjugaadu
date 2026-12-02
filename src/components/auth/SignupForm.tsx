@@ -43,6 +43,7 @@ export function SignupForm() {
 
   // Step 2 OTP state
   const [devOtpPreview, setDevOtpPreview] = useState<string | undefined>();
+  const [emailNotice, setEmailNotice] = useState('');
 
   // Step 3 & 4 optional profile/preferences
   const [city, setCity] = useState('');
@@ -107,6 +108,7 @@ export function SignupForm() {
     }
 
     setDevOtpPreview(res.devOtpPreview);
+    setEmailNotice(res.emailNotice || '');
     setStep(2);
   };
 
@@ -114,7 +116,7 @@ export function SignupForm() {
     setErrorMsg('');
     setIsSubmitting(true);
     const res = await verifyOtp({
-      identifier: phone.trim(),
+      identifier: email.trim(),
       code,
       purpose: 'signup',
       rememberMe: true,
@@ -376,20 +378,28 @@ export function SignupForm() {
               style={{ fontFamily: 'var(--font-body)' }}
               className="text-xl sm:text-2xl font-bold text-white"
             >
-              Verify your mobile number
+              Verify your email address
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-[#94A3B8]">
-              Confirms your account for instant WhatsApp &amp; ticket alerts.
+              Check your inbox for the 6-digit verification code to confirm your account.
             </p>
           </div>
 
+          {emailNotice && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 flex items-start gap-2">
+              <AlertCircle size={15} className="shrink-0 mt-0.5 text-amber-300" aria-hidden="true" />
+              <span>{emailNotice}</span>
+            </div>
+          )}
+
           <OTPVerification
-            identifier={phone}
+            identifier={email}
+            purposeLabel="We sent a 6-digit email verification code to"
             initialDevOtp={devOtpPreview}
             isSubmitting={isSubmitting}
             error={errorMsg}
             onVerify={handleStep2Verify}
-            onResend={async () => sendOtp({ identifier: phone.trim(), purpose: 'signup' })}
+            onResend={async () => sendOtp({ identifier: email.trim(), purpose: 'signup' })}
             onSkip={() => setStep(3)}
             skipLabel="Verify later & continue setup →"
           />

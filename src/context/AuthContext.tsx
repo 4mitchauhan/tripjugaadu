@@ -21,6 +21,8 @@ export interface AuthActionResult {
   message?: string;
   user?: PublicUser | null;
   devOtpPreview?: string;
+  emailSent?: boolean;
+  emailNotice?: string;
   resetToken?: string | null;
   expiresInSec?: number;
 }
@@ -174,7 +176,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         setUser(data.user || null);
         setPendingOtpTarget({
-          identifier: data.user?.phone || params.phone,
+          identifier: data.user?.email || params.email,
           purpose: 'signup',
           devOtpPreview: data.devOtpPreview,
         });
@@ -182,6 +184,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ok: true,
           user: data.user || null,
           devOtpPreview: data.devOtpPreview,
+          emailSent: data.emailSent,
+          emailNotice: data.emailNotice,
         };
       } catch {
         return {
@@ -222,6 +226,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return {
           ok: true,
           devOtpPreview: data.devOtpPreview,
+          emailSent: data.emailSent,
+          emailNotice: data.emailNotice,
           expiresInSec: data.expiresInSec,
         };
       } catch {

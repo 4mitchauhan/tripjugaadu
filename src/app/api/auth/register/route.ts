@@ -4,7 +4,8 @@ import {
   persistAuthUsersAsync,
   registerTravellerAccount,
 } from '@/lib/auth/serverStore';
-import { attachSessionCookie } from '@/lib/auth/cookies';
+import { attachOtpChallengeCookie, attachSessionCookie } from '@/lib/auth/cookies';
+import { sendOtpEmail } from '@/lib/auth/email';
 
 export async function POST(req: NextRequest) {
   try {
@@ -33,6 +34,15 @@ export async function POST(req: NextRequest) {
 
     await persistAuthUsersAsync();
 
+    const emailRes = result.otpCode
+      ? await sendOtpEmail({
+          to: result.user.email,
+          code: result.otpCode,
+          purpose: 'signup',
+          recipientName: result.user.fullName,
+        })
+      : { sent: false, error: 'Verification code could not be generated.' };
+
     // Best-effort sync to NestJS apps/api when available
     fetch('http://localhost:4000/api/v1/auth/register', {
       method: 'POST',
@@ -49,11 +59,16 @@ export async function POST(req: NextRequest) {
       {
         status: 'success',
         user: result.user,
+        emailSent: emailRes.sent,
+        emailNotice: emailRes.sent ? undefined : emailRes.error,
         devOtpPreview: result.otpPreview,
       },
       { status: 201 }
     );
     attachSessionCookie(res, result.token, result.maxAgeSec);
+    if (result.otpChallengeToken) {
+      attachOtpChallengeCookie(res, result.otpChallengeToken);
+    }
     return res;
   } catch {
     return NextResponse.json(

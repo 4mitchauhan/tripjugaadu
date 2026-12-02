@@ -21,6 +21,7 @@ interface TripCardProps {
 
 const STATUS_BADGE_MAP: Record<SavedTripRecord['status'], string> = {
   Upcoming: 'bg-[#00AEEF]/18 text-[#38BDF8] border-[#00AEEF]/40',
+  Ongoing: 'bg-teal-500/20 text-teal-300 border-teal-400/35',
   Planned: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/35',
   Draft: 'bg-amber-500/15 text-amber-300 border-amber-400/35',
   Completed: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35',
@@ -132,13 +133,13 @@ export function TripCard({
               href={`/trips/${trip.id}`}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/8 hover:bg-white/14 text-xs font-semibold text-white transition-colors"
             >
-              <span>Manage</span>
+              <span>Open Trip</span>
             </Link>
             <Link
               href="/trip-builder"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#33c1f3] text-[#010611] text-xs font-bold transition-colors"
             >
-              <span>Open Builder</span>
+              <span>Manage</span>
               <ArrowRight size={13} aria-hidden="true" />
             </Link>
           </div>

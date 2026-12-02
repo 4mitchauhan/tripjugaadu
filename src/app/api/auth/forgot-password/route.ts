@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { findUserByIdentifier, issueOtpChallenge } from '@/lib/auth/serverStore';
+import {
+  ensureAuthHydrated,
+  findUserByIdentifier,
+  issueOtpChallenge,
+} from '@/lib/auth/serverStore';
+import { attachOtpChallengeCookie } from '@/lib/auth/cookies';
+import { sendOtpEmail } from '@/lib/auth/email';
 import { validateEmail, validatePhone } from '@/lib/auth/validation';
 
 export async function POST(req: NextRequest) {
   try {
+    await ensureAuthHydrated();
     const body = await req.json().catch(() => null);
     const identifier = typeof body?.identifier === 'string' ? body.identifier.trim() : '';
 
@@ -24,6 +31,7 @@ export async function POST(req: NextRequest) {
 
     const user = findUserByIdentifier(identifier);
     let devOtpPreview: string | undefined;
+    let challengeToken: string | undefined;
 
     if (user) {
       const otpRes = issueOtpChallenge({
@@ -38,16 +46,30 @@ export async function POST(req: NextRequest) {
         );
       }
       devOtpPreview = otpRes.devOtpPreview;
+      challengeToken = otpRes.challengeToken;
+
+      if (isEmail) {
+        await sendOtpEmail({
+          to: identifier,
+          code: otpRes.code,
+          purpose: 'reset',
+          recipientName: user.fullName,
+        });
+      }
     }
 
     // Security requirement: never disclose whether the account exists
-    return NextResponse.json({
+    const res = NextResponse.json({
       status: 'success',
       message:
         'If an account matches that email or mobile number, a 6-digit reset verification code has been sent.',
       expiresInSec: 300,
       devOtpPreview,
     });
+    if (challengeToken) {
+      attachOtpChallengeCookie(res, challengeToken, 300);
+    }
+    return res;
   } catch {
     return NextResponse.json(
       { code: 'SERVER_ERROR', message: 'Unable to initiate password reset.' },

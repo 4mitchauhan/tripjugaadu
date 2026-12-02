@@ -13,7 +13,9 @@ export default function TripsPage() {
   const { trips, duplicateTrip, deleteTrip, createManualTrip } = useAccountData();
   const { itemCount, grandTotal } = useTripCart();
 
-  const [filterStatus, setFilterStatus] = useState<'All' | 'Upcoming' | 'Planned' | 'Draft' | 'Completed'>('All');
+  const [filterStatus, setFilterStatus] = useState<
+    'All' | 'Upcoming' | 'Ongoing' | 'Completed' | 'Cancelled' | 'Planned' | 'Draft'
+  >('All');
   const [showNewForm, setShowNewForm] = useState(false);
   const [title, setTitle] = useState('');
   const [destination, setDestination] = useState('Rishikesh, Uttarakhand');
@@ -41,7 +43,7 @@ export default function TripsPage() {
       {/* Top Action Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          {(['All', 'Upcoming', 'Planned', 'Draft', 'Completed'] as const).map((tab) => (
+          {(['All', 'Upcoming', 'Ongoing', 'Completed', 'Cancelled', 'Planned', 'Draft'] as const).map((tab) => (
             <button
               key={tab}
               type="button"

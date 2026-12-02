@@ -1,4 +1,5 @@
 import {
+  createHash,
   createHmac,
   randomBytes,
   randomInt,
@@ -26,6 +27,7 @@ import {
 } from '@/lib/db/marketplacePostgres';
 
 export const SESSION_COOKIE_NAME = 'tj_session';
+export const OTP_COOKIE_NAME = 'tj_otp_challenge';
 const SESSION_TTL_SHORT_SEC = 60 * 60 * 12; // 12 hours when Remember Me is off
 const SESSION_TTL_LONG_SEC = 60 * 60 * 24 * 30; // 30 days when Remember Me is on
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -549,13 +551,65 @@ export function authenticateWithPassword(params: {
   };
 }
 
+interface SignedOtpPayload {
+  id: string;
+  ch: 'email' | 'phone';
+  p: OtpPurpose;
+  h: string;
+  exp: number;
+}
+
+interface SignedResetPayload {
+  sub: string;
+  sv: number;
+  jti: string;
+  exp: number;
+}
+
+function hashOtpCode(code: string): string {
+  return createHash('sha256').update(code.trim()).digest('hex');
+}
+
+function signPayload(payload: object, secret: string): string {
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = createHmac('sha256', secret).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifySignedPayload<T>(token: string | null | undefined, secret: string): T | null {
+  if (!token || !token.includes('.')) return null;
+  const [encoded, providedSig] = token.split('.');
+  if (!encoded || !providedSig) return null;
+
+  const expectedSig = createHmac('sha256', secret).update(encoded).digest('base64url');
+  const sigA = Buffer.from(providedSig);
+  const sigB = Buffer.from(expectedSig);
+  if (sigA.length !== sigB.length || !timingSafeEqual(sigA, sigB)) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as T;
+  } catch {
+    return null;
+  }
+}
+
 export function registerTravellerAccount(params: {
   fullName: string;
   email: string;
   phone: string;
   password: string;
 }):
-  | { ok: true; user: PublicUser; token: string; maxAgeSec: number; otpPreview?: string }
+  | {
+      ok: true;
+      user: PublicUser;
+      token: string;
+      maxAgeSec: number;
+      otpCode?: string;
+      otpChallengeToken?: string;
+      otpPreview?: string;
+    }
   | { ok: false; code: string; field?: string; message: string; status: number } {
   const store = getStore();
   const fullName = params.fullName.trim();
@@ -657,8 +711,8 @@ export function registerTravellerAccount(params: {
   store.users.push(newUser);
 
   const otpRes = issueOtpChallenge({
-    identifier: cleanPhone,
-    channel: 'phone',
+    identifier: cleanEmail,
+    channel: 'email',
     purpose: 'signup',
   });
 
@@ -669,6 +723,8 @@ export function registerTravellerAccount(params: {
     user: sanitizeUser(newUser),
     token,
     maxAgeSec,
+    otpCode: otpRes.ok ? otpRes.code : undefined,
+    otpChallengeToken: otpRes.ok ? otpRes.challengeToken : undefined,
     otpPreview: otpRes.ok ? otpRes.devOtpPreview : undefined,
   };
 }
@@ -678,7 +734,13 @@ export function issueOtpChallenge(params: {
   channel: 'email' | 'phone';
   purpose: OtpPurpose;
 }):
-  | { ok: true; expiresInSec: number; devOtpPreview?: string }
+  | {
+      ok: true;
+      expiresInSec: number;
+      code: string;
+      challengeToken: string;
+      devOtpPreview?: string;
+    }
   | { ok: false; code: string; message: string; status: number } {
   const store = getStore();
   const normalizedId =
@@ -705,20 +767,34 @@ export function issueOtpChallenge(params: {
     };
   }
 
-  const code = String(randomInt(100000, 999999));
+  const code = String(randomInt(100000, 1000000));
+  const expiresAt = Date.now() + OTP_TTL_MS;
   store.otps.set(key, {
     identifier: normalizedId,
     channel: params.channel,
     purpose: params.purpose,
     code,
-    expiresAt: Date.now() + OTP_TTL_MS,
+    expiresAt,
     lastSentAt: Date.now(),
     attempts: 0,
   });
 
+  const challengeToken = signPayload(
+    {
+      id: normalizedId,
+      ch: params.channel,
+      p: params.purpose,
+      h: hashOtpCode(code),
+      exp: expiresAt,
+    } satisfies SignedOtpPayload,
+    store.secret
+  );
+
   return {
     ok: true,
     expiresInSec: Math.floor(OTP_TTL_MS / 1000),
+    code,
+    challengeToken,
     devOtpPreview: process.env.NODE_ENV !== 'production' ? code : undefined,
   };
 }
@@ -729,6 +805,7 @@ export function verifyOtpChallenge(params: {
   purpose: OtpPurpose;
   code: string;
   rememberMe?: boolean;
+  challengeToken?: string | null;
 }):
   | {
       ok: true;
@@ -747,46 +824,67 @@ export function verifyOtpChallenge(params: {
   const key = `${params.purpose}:${normalizedId}`;
   const challenge = store.otps.get(key);
 
-  if (!challenge) {
-    return {
-      ok: false,
-      code: 'OTP_NOT_FOUND',
-      message: 'Verification code not found. Please request a new OTP.',
-      status: 400,
-    };
-  }
+  if (challenge) {
+    if (challenge.expiresAt < Date.now()) {
+      store.otps.delete(key);
+      return {
+        ok: false,
+        code: 'OTP_EXPIRED',
+        message: 'This OTP has expired. Request a new code to continue.',
+        status: 400,
+      };
+    }
 
-  if (challenge.expiresAt < Date.now()) {
+    if (challenge.attempts >= MAX_FAILED_ATTEMPTS) {
+      store.otps.delete(key);
+      return {
+        ok: false,
+        code: 'OTP_ATTEMPTS_EXCEEDED',
+        message: 'Maximum OTP attempts exceeded. Please request a fresh code.',
+        status: 429,
+      };
+    }
+
+    if (challenge.code !== params.code.trim()) {
+      challenge.attempts += 1;
+      return {
+        ok: false,
+        code: 'INVALID_OTP',
+        message: 'Incorrect verification code. Double-check the 6 digits and retry.',
+        status: 400,
+      };
+    }
+
     store.otps.delete(key);
-    return {
-      ok: false,
-      code: 'OTP_EXPIRED',
-      message: 'This OTP has expired. Request a new code to continue.',
-      status: 400,
-    };
+  } else {
+    const signed = verifySignedPayload<SignedOtpPayload>(params.challengeToken, store.secret);
+    if (!signed || signed.id !== normalizedId || signed.ch !== params.channel || signed.p !== params.purpose) {
+      return {
+        ok: false,
+        code: 'OTP_NOT_FOUND',
+        message: 'Verification code not found. Please request a new OTP.',
+        status: 400,
+      };
+    }
+    if (signed.exp < Date.now()) {
+      return {
+        ok: false,
+        code: 'OTP_EXPIRED',
+        message: 'This OTP has expired. Request a new code to continue.',
+        status: 400,
+      };
+    }
+    const providedHash = Buffer.from(hashOtpCode(params.code), 'hex');
+    const expectedHash = Buffer.from(signed.h, 'hex');
+    if (providedHash.length !== expectedHash.length || !timingSafeEqual(providedHash, expectedHash)) {
+      return {
+        ok: false,
+        code: 'INVALID_OTP',
+        message: 'Incorrect verification code. Double-check the 6 digits and retry.',
+        status: 400,
+      };
+    }
   }
-
-  if (challenge.attempts >= MAX_FAILED_ATTEMPTS) {
-    store.otps.delete(key);
-    return {
-      ok: false,
-      code: 'OTP_ATTEMPTS_EXCEEDED',
-      message: 'Maximum OTP attempts exceeded. Please request a fresh code.',
-      status: 429,
-    };
-  }
-
-  if (challenge.code !== params.code.trim()) {
-    challenge.attempts += 1;
-    return {
-      ok: false,
-      code: 'INVALID_OTP',
-      message: 'Incorrect verification code. Double-check the 6 digits and retry.',
-      status: 400,
-    };
-  }
-
-  store.otps.delete(key);
 
   const user = findUserByIdentifier(normalizedId);
 
@@ -799,11 +897,20 @@ export function verifyOtpChallenge(params: {
         status: 400,
       };
     }
-    const resetToken = randomBytes(24).toString('hex');
+    const expiresAt = Date.now() + RESET_TTL_MS;
+    const resetToken = signPayload(
+      {
+        sub: user.id,
+        sv: user.sessionVersion,
+        jti: randomBytes(12).toString('hex'),
+        exp: expiresAt,
+      } satisfies SignedResetPayload,
+      store.secret
+    );
     store.resetTokens.set(resetToken, {
       token: resetToken,
       userId: user.id,
-      expiresAt: Date.now() + RESET_TTL_MS,
+      expiresAt,
       used: false,
     });
     return { ok: true, resetToken };
@@ -821,7 +928,7 @@ export function verifyOtpChallenge(params: {
   if (params.channel === 'email' || params.purpose === 'verify_email') {
     user.isEmailVerified = true;
   }
-  if (params.channel === 'phone' || params.purpose === 'verify_phone' || params.purpose === 'signup') {
+  if (params.channel === 'phone' || params.purpose === 'verify_phone') {
     user.isPhoneVerified = true;
   }
 
@@ -839,25 +946,57 @@ export function completePasswordReset(params: {
   newPassword: string;
 }): { ok: true } | { ok: false; code: string; message: string; status: number } {
   const store = getStore();
-  const entry = store.resetTokens.get(params.resetToken.trim());
+  const rawToken = params.resetToken.trim();
+  const entry = store.resetTokens.get(rawToken);
+  let targetUserId: string | null = null;
 
-  if (!entry || entry.used) {
-    return {
-      ok: false,
-      code: 'INVALID_RESET_TOKEN',
-      message: 'This reset link or verification token is invalid or has already been used.',
-      status: 400,
-    };
-  }
-
-  if (entry.expiresAt < Date.now()) {
-    store.resetTokens.delete(entry.token);
-    return {
-      ok: false,
-      code: 'EXPIRED_RESET_TOKEN',
-      message: 'This password reset session has expired. Please start a new reset request.',
-      status: 400,
-    };
+  if (entry) {
+    if (entry.used) {
+      return {
+        ok: false,
+        code: 'INVALID_RESET_TOKEN',
+        message: 'This reset link or verification token is invalid or has already been used.',
+        status: 400,
+      };
+    }
+    if (entry.expiresAt < Date.now()) {
+      store.resetTokens.delete(entry.token);
+      return {
+        ok: false,
+        code: 'EXPIRED_RESET_TOKEN',
+        message: 'This password reset session has expired. Please start a new reset request.',
+        status: 400,
+      };
+    }
+    targetUserId = entry.userId;
+  } else {
+    const signed = verifySignedPayload<SignedResetPayload>(rawToken, store.secret);
+    if (!signed || !signed.sub) {
+      return {
+        ok: false,
+        code: 'INVALID_RESET_TOKEN',
+        message: 'This reset link or verification token is invalid or has already been used.',
+        status: 400,
+      };
+    }
+    if (signed.exp < Date.now()) {
+      return {
+        ok: false,
+        code: 'EXPIRED_RESET_TOKEN',
+        message: 'This password reset session has expired. Please start a new reset request.',
+        status: 400,
+      };
+    }
+    const signedUser = store.users.find((u) => u.id === signed.sub);
+    if (!signedUser || signedUser.sessionVersion !== signed.sv) {
+      return {
+        ok: false,
+        code: 'INVALID_RESET_TOKEN',
+        message: 'This reset link or verification token is invalid or has already been used.',
+        status: 400,
+      };
+    }
+    targetUserId = signedUser.id;
   }
 
   if (!isStrongPassword(params.newPassword)) {
@@ -869,7 +1008,7 @@ export function completePasswordReset(params: {
     };
   }
 
-  const user = store.users.find((u) => u.id === entry.userId);
+  const user = store.users.find((u) => u.id === targetUserId);
   if (!user) {
     return {
       ok: false,
@@ -880,8 +1019,10 @@ export function completePasswordReset(params: {
   }
 
   user.passwordHash = hashPassword(params.newPassword);
-  user.sessionVersion += 1; // Invalidate old sessions after password reset
-  entry.used = true;
+  user.sessionVersion += 1; // Invalidate old sessions & any prior signed reset tokens
+  if (entry) {
+    entry.used = true;
+  }
   clearFailures(`pw:${user.email.toLowerCase()}`);
   clearFailures(`pw:${normalizePhone(user.phone).toLowerCase()}`);
 

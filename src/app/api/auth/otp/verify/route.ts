@@ -1,10 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyOtpChallenge } from '@/lib/auth/serverStore';
-import { attachSessionCookie } from '@/lib/auth/cookies';
+import {
+  ensureAuthHydrated,
+  persistAuthUsersAsync,
+  verifyOtpChallenge,
+} from '@/lib/auth/serverStore';
+import {
+  attachSessionCookie,
+  clearOtpChallengeCookie,
+  getOtpChallengeCookie,
+} from '@/lib/auth/cookies';
 import { OtpPurpose } from '@/lib/auth/types';
 
 export async function POST(req: NextRequest) {
   try {
+    await ensureAuthHydrated();
     const body = await req.json().catch(() => null);
     if (!body || typeof body.identifier !== 'string' || typeof body.code !== 'string') {
       return NextResponse.json(
@@ -16,6 +25,7 @@ export async function POST(req: NextRequest) {
     const identifier = body.identifier.trim();
     const channel: 'email' | 'phone' = identifier.includes('@') ? 'email' : 'phone';
     const purpose: OtpPurpose = body.purpose || 'login';
+    const challengeToken = await getOtpChallengeCookie();
 
     const result = verifyOtpChallenge({
       identifier,
@@ -23,6 +33,7 @@ export async function POST(req: NextRequest) {
       purpose,
       code: body.code,
       rememberMe: Boolean(body.rememberMe),
+      challengeToken,
     });
 
     if (!result.ok) {
@@ -32,11 +43,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (result.user) {
+      await persistAuthUsersAsync();
+    }
+
     const res = NextResponse.json({
       status: 'success',
       user: result.user || null,
       resetToken: result.resetToken || null,
     });
+
+    clearOtpChallengeCookie(res);
 
     if (result.token) {
       attachSessionCookie(res, result.token, body.rememberMe ? result.maxAgeSec : undefined);

@@ -19,7 +19,12 @@ export type TravelStyleOption =
   | 'Backpacking'
   | 'Luxury'
   | 'Budget'
-  | 'Adventure';
+  | 'Adventure'
+  | 'Relaxation'
+  | 'Group'
+  | 'Nature'
+  | 'Spiritual'
+  | 'Cultural';
 
 export type ActivityPreferenceOption =
   | 'Adventure'
@@ -29,7 +34,24 @@ export type ActivityPreferenceOption =
   | 'Cultural travel'
   | 'Wildlife'
   | 'Beaches'
-  | 'Mountains';
+  | 'Mountains'
+  | 'Rafting'
+  | 'Bungee jumping'
+  | 'Paragliding'
+  | 'Scuba diving'
+  | 'Sightseeing'
+  | 'Food experiences'
+  | 'Photography'
+  | 'Wellness';
+
+export type AccommodationPreference =
+  | 'Hostel'
+  | 'Homestay'
+  | 'Hotel'
+  | 'Resort'
+  | 'Luxury';
+
+export type TripDurationOption = '1-3' | '4-7' | '8-14' | '15+';
 
 export interface TravellerProfile {
   city: string;
@@ -37,6 +59,9 @@ export interface TravellerProfile {
   country: string;
   dateOfBirth?: string;
   gender?: string;
+  preferredLanguage?: string;
+  username?: string;
+  identityVerified?: boolean;
   emergencyContact?: string;
   bio?: string;
 }
@@ -45,9 +70,22 @@ export interface TravellerPreferences {
   travelStyles: TravelStyleOption[];
   preferredActivities: ActivityPreferenceOption[];
   preferredDestinations: string[];
+  accommodationPreferences?: AccommodationPreference[];
+  budgetMin?: number;
+  budgetMax?: number;
+  travelPace?: number; // 0 (Relaxed) to 100 (Packed)
+  preferredDuration?: TripDurationOption;
   notificationsEnabled: boolean;
   marketingEmails: boolean;
   tripReminders: boolean;
+  bookingAlerts?: boolean;
+  cancellationAlerts?: boolean;
+  refundAlerts?: boolean;
+  checkInReminders?: boolean;
+  activityUpdates?: boolean;
+  offersCoupons?: boolean;
+  securityAlerts?: boolean;
+  loginAlerts?: boolean;
 }
 
 export interface PublicUser {
@@ -88,16 +126,23 @@ export interface SavedTripRecord {
   daysCount: number;
   travelers: number;
   estimatedCost: number;
-  status: 'Draft' | 'Planned' | 'Upcoming' | 'Completed' | 'Cancelled';
+  status: 'Draft' | 'Planned' | 'Upcoming' | 'Ongoing' | 'Completed' | 'Cancelled';
   activitiesCount: number;
   items: SavedTripItem[];
   updatedAt: string;
 }
 
-export type BookingCategory = 'stays' | 'adventures' | 'activities' | 'transport';
+export type BookingCategory =
+  | 'stays'
+  | 'adventures'
+  | 'activities'
+  | 'transport'
+  | 'guides'
+  | 'packages';
 
 export interface BookingRecord {
   id: string;
+  tripId?: string;
   bookingRef: string;
   category: BookingCategory;
   title: string;
@@ -112,7 +157,9 @@ export interface BookingRecord {
   travelers: number;
   amount: number;
   paymentStatus: 'Paid' | 'Pending' | 'Refunded';
-  bookingStatus: 'Confirmed' | 'Pending' | 'Upcoming' | 'Completed' | 'Cancelled';
+  bookingStatus: 'Confirmed' | 'Pending' | 'Upcoming' | 'Completed' | 'Cancelled' | 'Refunded';
+  cancellationPolicy?: string;
+  invoiceNumber?: string;
   travellerName: string;
   meetingPoint: string;
   instructions: string[];
@@ -152,28 +199,119 @@ export interface NotificationEntry {
   href?: string;
 }
 
+export interface PaymentMethodEntry {
+  id: string;
+  type: 'upi' | 'card' | 'netbanking' | 'wallet';
+  label: string;
+  maskedDetail: string;
+  provider: string;
+  expiryOrMeta?: string;
+  isDefault: boolean;
+}
+
+export interface WalletTransactionEntry {
+  id: string;
+  kind: 'booking_payment' | 'refund' | 'wallet_credit' | 'promo_credit' | 'coupon_discount';
+  description: string;
+  amount: number;
+  direction: 'credit' | 'debit';
+  status: 'Completed' | 'Pending' | 'Refunded';
+  invoiceRef: string;
+  createdAt: string;
+}
+
+export interface WalletSummary {
+  cashBalance: number;
+  promoBalance: number;
+  travelPoints: number;
+}
+
+export interface CouponOffer {
+  code: string;
+  title: string;
+  discountLabel: string;
+  minBookingAmount: number;
+  category: string;
+  expiresAt: string;
+  terms: string;
+}
+
+export interface ReviewContribution {
+  id: string;
+  destination: string;
+  itemTitle: string;
+  rating: number;
+  comment: string;
+  date: string;
+  photos: string[];
+  helpfulVotes: number;
+}
+
+export interface SupportTicketEntry {
+  id: string;
+  subject: string;
+  category: string;
+  bookingRef?: string;
+  status: 'Open' | 'Waiting' | 'Resolved';
+  updatedAt: string;
+  lastMessage: string;
+}
+
+export interface AccountActivityEntry {
+  id: string;
+  action: string;
+  detail: string;
+  category: 'trip' | 'wishlist' | 'payment' | 'review' | 'profile' | 'security';
+  timestamp: string;
+}
+
+export interface SecuritySessionEntry {
+  id: string;
+  browser: string;
+  os: string;
+  location: string;
+  lastActive: string;
+  current: boolean;
+}
+
 export const TRAVEL_STYLE_OPTIONS: {
   id: TravelStyleOption;
   label: string;
   hint: string;
 }[] = [
   { id: 'Adventure', label: 'Adventure', hint: 'Rapids, bungee & high passes' },
+  { id: 'Relaxation', label: 'Relaxation', hint: 'Slow mornings & quiet retreats' },
+  { id: 'Luxury', label: 'Luxury', hint: 'Heritage palaces & spa retreats' },
+  { id: 'Budget', label: 'Budget', hint: 'High value under ₹5,000/day' },
+  { id: 'Backpacking', label: 'Backpacking', hint: 'Hostels, buses & local eats' },
+  { id: 'Family', label: 'Family', hint: 'Comfortable pacing & verified hosts' },
   { id: 'Solo', label: 'Solo', hint: 'Flexible trails & social stays' },
   { id: 'Couple', label: 'Couple', hint: 'Scenic retreats & quiet mornings' },
-  { id: 'Family', label: 'Family', hint: 'Comfortable pacing & verified hosts' },
-  { id: 'Friends', label: 'Friends', hint: 'Group camps & road trips' },
-  { id: 'Backpacking', label: 'Backpacking', hint: 'Hostels, buses & local eats' },
-  { id: 'Budget', label: 'Budget', hint: 'High value under ₹5,000/day' },
-  { id: 'Luxury', label: 'Luxury', hint: 'Heritage palaces & spa retreats' },
+  { id: 'Group', label: 'Group', hint: 'Shared camps & road expeditions' },
+  { id: 'Nature', label: 'Nature', hint: 'Valleys, lakes & alpine forests' },
+  { id: 'Spiritual', label: 'Spiritual', hint: 'Ghats, yoga & monastery trails' },
+  { id: 'Cultural', label: 'Cultural', hint: 'Local crafts, forts & food walks' },
 ];
 
 export const ACTIVITY_OPTIONS: ActivityPreferenceOption[] = [
-  'Adventure',
   'Trekking',
+  'Rafting',
   'Camping',
-  'Water sports',
-  'Cultural travel',
+  'Bungee jumping',
+  'Paragliding',
+  'Scuba diving',
+  'Sightseeing',
+  'Food experiences',
+  'Photography',
+  'Wellness',
   'Wildlife',
-  'Beaches',
   'Mountains',
+];
+
+export const ACCOMMODATION_OPTIONS: AccommodationPreference[] = [
+  'Hostel',
+  'Homestay',
+  'Hotel',
+  'Resort',
+  'Luxury',
 ];

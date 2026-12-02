@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { clearSessionCookie, getAuthenticatedSessionUser } from '@/lib/auth/cookies';
-import { deleteUserAccount } from '@/lib/auth/serverStore';
+import { deleteUserAccount, persistAuthUsersAsync } from '@/lib/auth/serverStore';
 
 export async function DELETE(req: NextRequest) {
   const sessionUser = await getAuthenticatedSessionUser();
@@ -22,6 +22,8 @@ export async function DELETE(req: NextRequest) {
     if (!result.ok) {
       return NextResponse.json({ message: result.message }, { status: result.status });
     }
+
+    await persistAuthUsersAsync();
 
     const res = NextResponse.json({
       status: 'success',

@@ -15,6 +15,10 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useAccountData } from '@/context/AccountDataContext';
 import { useTripCart } from '@/context/TripCartContext';
+import {
+  computeProfileStrength,
+  computeTravelPassport,
+} from '@/lib/auth/profileMetrics';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { TripCard } from '@/components/dashboard/TripCard';
 import { BookingCard } from '@/components/dashboard/BookingCard';
@@ -27,6 +31,7 @@ export default function DashboardPage() {
     trips,
     bookings,
     wishlist,
+    reviews,
     notifications,
     upcomingTrip,
     duplicateTrip,
@@ -35,6 +40,10 @@ export default function DashboardPage() {
     markNotificationRead,
   } = useAccountData();
   const { itemCount, grandTotal } = useTripCart();
+  const passport = user
+    ? computeTravelPassport(user, trips, bookings, wishlist, reviews)
+    : null;
+  const strength = user ? computeProfileStrength(user) : null;
 
   const quickActions = [
     {
@@ -66,31 +75,38 @@ export default function DashboardPage() {
   return (
     <DashboardShell>
       {/* Welcome Hero */}
-      <section className="rounded-3xl border border-white/12 bg-gradient-to-br from-[#071B3A]/90 via-[#041024] to-[#010611] p-6 sm:p-8 relative overflow-hidden">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <section className="rounded-2xl border border-white/10 bg-[#071B3A]/50 p-6 sm:p-7">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
             {!user?.isEmailVerified || !user?.isPhoneVerified ? (
               <Link
-                href="/verify"
-                className="mb-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25 transition-colors"
+                href="/profile?tab=personal"
+                className="mb-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/12 border border-amber-400/30 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20 transition-colors"
               >
-                <span>Complete contact verification →</span>
+                <span>Complete verification ({strength?.percentage ?? 0}% profile strength) →</span>
               </Link>
             ) : (
-              <span className="mb-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#00AEEF]/12 border border-[#00AEEF]/30 text-[11px] font-semibold text-[#38BDF8]">
+              <Link
+                href="/profile"
+                className="mb-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#00AEEF]/12 border border-[#00AEEF]/30 text-[11px] font-semibold text-[#38BDF8] hover:bg-[#00AEEF]/20 transition-colors"
+              >
                 <Sparkles size={12} aria-hidden="true" />
-                <span>Verified Traveller Hub</span>
-              </span>
+                <span>
+                  {passport
+                    ? `${passport.tier} Level 0${passport.level} · Travel Command Center`
+                    : 'Verified Traveller Hub'}
+                </span>
+              </Link>
             )}
 
             <h1
               style={{ fontFamily: 'var(--font-body)' }}
-              className="text-2xl sm:text-4xl font-bold text-white normal-case tracking-tight"
+              className="text-2xl sm:text-3xl font-bold text-white normal-case tracking-tight"
             >
-              Hey, {user?.firstName || 'Traveller'} 👋
+              Welcome back, {user?.firstName || 'Traveller'}
             </h1>
-            <p className="mt-1.5 text-sm sm:text-base text-[#CBD5E1]">
-              Where are you going next? Manage your itineraries, vouchers, and saved trails in one place.
+            <p className="mt-1.5 text-sm text-[#CBD5E1]">
+              Control your upcoming journeys, booking vouchers, wishlist, and travel preferences from one place.
             </p>
           </div>
 

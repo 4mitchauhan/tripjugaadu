@@ -7,11 +7,13 @@ import {
   Bell,
   ChevronDown,
   Compass,
+  CreditCard,
   Heart,
   HelpCircle,
   LogOut,
   Map,
   Settings,
+  SlidersHorizontal,
   Ticket,
   User,
 } from 'lucide-react';
@@ -44,13 +46,15 @@ export function ProfileMenu() {
   };
 
   const links = [
-    { href: '/profile', label: 'My Profile', icon: User },
+    { href: '/profile', label: 'Travel Command Center', icon: User },
     { href: '/trips', label: 'My Trips', icon: Map },
-    { href: '/bookings', label: 'My Bookings', icon: Ticket },
-    { href: '/wishlist', label: 'Wishlist & Saved Places', icon: Heart },
+    { href: '/bookings', label: 'Bookings', icon: Ticket },
+    { href: '/wishlist', label: 'Wishlist', icon: Heart },
+    { href: '/profile?tab=payments', label: 'Wallet & Payments', icon: CreditCard },
+    { href: '/profile?tab=preferences', label: 'Travel Preferences', icon: SlidersHorizontal },
     { href: '/notifications', label: 'Notifications', icon: Bell },
     { href: '/settings', label: 'Account Settings', icon: Settings },
-    { href: '/help', label: 'Help & Support', icon: HelpCircle },
+    { href: '/profile?tab=support', label: 'Help & Support', icon: HelpCircle },
   ];
 
   return (

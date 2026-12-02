@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedSessionUser } from '@/lib/auth/cookies';
-import { updateUserAccount } from '@/lib/auth/serverStore';
+import { persistAuthUsersAsync, updateUserAccount } from '@/lib/auth/serverStore';
 
 export async function PATCH(req: NextRequest) {
   const sessionUser = await getAuthenticatedSessionUser();
@@ -35,6 +35,8 @@ export async function PATCH(req: NextRequest) {
         { status: result.status }
       );
     }
+
+    await persistAuthUsersAsync();
 
     return NextResponse.json({
       status: 'success',

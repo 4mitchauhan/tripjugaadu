@@ -30,10 +30,19 @@ export default function SettingsPage() {
   } = useAuth();
   const { currency, setCurrency, locale, setLocale } = useLocale();
 
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [tripReminders, setTripReminders] = useState(true);
-  const [marketingEmails, setMarketingEmails] = useState(false);
+  const [prefs, setPrefs] = useState({
+    bookingAlerts: true,
+    cancellationAlerts: true,
+    refundAlerts: true,
+    tripReminders: true,
+    checkInReminders: true,
+    activityUpdates: true,
+    offersCoupons: false,
+    securityAlerts: true,
+    loginAlerts: true,
+  });
   const [prefStatus, setPrefStatus] = useState('');
+  const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
 
   // Change password state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -50,20 +59,33 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (!user) return;
-    setNotificationsEnabled(user.preferences.notificationsEnabled);
-    setTripReminders(user.preferences.tripReminders);
-    setMarketingEmails(user.preferences.marketingEmails);
+    setPrefs({
+      bookingAlerts: user.preferences.bookingAlerts ?? user.preferences.notificationsEnabled,
+      cancellationAlerts: user.preferences.cancellationAlerts ?? user.preferences.notificationsEnabled,
+      refundAlerts: user.preferences.refundAlerts ?? user.preferences.notificationsEnabled,
+      tripReminders: user.preferences.tripReminders,
+      checkInReminders: user.preferences.checkInReminders ?? user.preferences.tripReminders,
+      activityUpdates: user.preferences.activityUpdates ?? user.preferences.tripReminders,
+      offersCoupons: user.preferences.offersCoupons ?? user.preferences.marketingEmails,
+      securityAlerts: user.preferences.securityAlerts ?? true,
+      loginAlerts: user.preferences.loginAlerts ?? true,
+    });
   }, [user]);
 
-  const handleTogglePreference = async (
-    field: 'notificationsEnabled' | 'tripReminders' | 'marketingEmails',
-    nextVal: boolean
-  ) => {
-    if (field === 'notificationsEnabled') setNotificationsEnabled(nextVal);
-    if (field === 'tripReminders') setTripReminders(nextVal);
-    if (field === 'marketingEmails') setMarketingEmails(nextVal);
+  type GranularPrefKey = keyof typeof prefs;
 
-    await updateProfile({ preferences: { [field]: nextVal } });
+  const handleTogglePreference = async (field: GranularPrefKey, nextVal: boolean) => {
+    const nextPrefs = { ...prefs, [field]: nextVal };
+    setPrefs(nextPrefs);
+
+    await updateProfile({
+      preferences: {
+        ...nextPrefs,
+        notificationsEnabled:
+          nextPrefs.bookingAlerts || nextPrefs.cancellationAlerts || nextPrefs.refundAlerts,
+        marketingEmails: nextPrefs.offersCoupons,
+      },
+    });
     setPrefStatus('Preferences saved.');
     setTimeout(() => setPrefStatus(''), 2500);
   };
@@ -132,53 +154,71 @@ export default function SettingsPage() {
     >
       {/* Notification & Regional Preferences */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="rounded-2xl border border-white/10 bg-[#071B3A]/45 p-6 space-y-4">
+        <section className="rounded-2xl border border-white/10 bg-[#071B3A]/45 p-6 space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-white/10">
             <h2
               style={{ fontFamily: 'var(--font-body)' }}
               className="text-base font-bold text-white normal-case tracking-normal flex items-center gap-2"
             >
               <Bell size={16} className="text-[#00AEEF]" />
-              <span>Notifications</span>
+              <span>Notification Preferences</span>
             </h2>
             {prefStatus && <span className="text-xs text-[#14B8A6]">{prefStatus}</span>}
           </div>
 
           {[
             {
-              key: 'notificationsEnabled' as const,
-              label: 'Booking & Voucher Alerts',
-              desc: 'Instant updates for booking confirmations and cancellations.',
-              val: notificationsEnabled,
+              group: 'Booking',
+              items: [
+                { key: 'bookingAlerts' as const, label: 'Booking confirmations', desc: 'Vouchers and operator slot confirmations.' },
+                { key: 'cancellationAlerts' as const, label: 'Cancellations', desc: 'Schedule changes and cancellation notices.' },
+                { key: 'refundAlerts' as const, label: 'Refunds', desc: 'Wallet credit and bank refund updates.' },
+              ],
             },
             {
-              key: 'tripReminders' as const,
-              label: 'Pre-Departure Checklists',
-              desc: 'Reporting time, weather alerts, and gear reminders.',
-              val: tripReminders,
+              group: 'Trip',
+              items: [
+                { key: 'tripReminders' as const, label: 'Upcoming trip reminders', desc: 'Departure countdowns and packing checklists.' },
+                { key: 'checkInReminders' as const, label: 'Check-in reminders', desc: 'Hotel check-in and shuttle pickup details.' },
+                { key: 'activityUpdates' as const, label: 'Activity updates', desc: 'River, weather, and guide meeting updates.' },
+              ],
             },
             {
-              key: 'marketingEmails' as const,
-              label: 'Curated Seasonal Routes',
-              desc: 'Occasional mountain passes & heritage retreat drops.',
-              val: marketingEmails,
+              group: 'Offers',
+              items: [
+                { key: 'offersCoupons' as const, label: 'Deals, coupons & personalized offers', desc: 'Curated seasonal passes matching your preferences.' },
+              ],
             },
-          ].map((row) => (
-            <label
-              key={row.key}
-              className="flex items-start justify-between gap-4 py-2 cursor-pointer"
-            >
-              <div>
-                <span className="text-sm font-medium text-white block">{row.label}</span>
-                <span className="text-xs text-[#94A3B8]">{row.desc}</span>
-              </div>
-              <input
-                type="checkbox"
-                checked={row.val}
-                onChange={(e) => handleTogglePreference(row.key, e.target.checked)}
-                className="mt-1 w-4 h-4 accent-[#00AEEF]"
-              />
-            </label>
+            {
+              group: 'Account',
+              items: [
+                { key: 'securityAlerts' as const, label: 'Security alerts', desc: 'Password changes and email verification notices.' },
+                { key: 'loginAlerts' as const, label: 'Login alerts', desc: 'New session sign-in notifications.' },
+              ],
+            },
+          ].map((section) => (
+            <div key={section.group} className="space-y-2 pt-2 first:pt-0 border-t border-white/8 first:border-t-0">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#38BDF8] block">
+                {section.group}
+              </span>
+              {section.items.map((row) => (
+                <label
+                  key={row.key}
+                  className="flex items-start justify-between gap-4 py-1.5 cursor-pointer"
+                >
+                  <div>
+                    <span className="text-sm font-medium text-white block">{row.label}</span>
+                    <span className="text-xs text-[#94A3B8]">{row.desc}</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={prefs[row.key]}
+                    onChange={(e) => handleTogglePreference(row.key, e.target.checked)}
+                    className="mt-1 w-4 h-4 accent-[#00AEEF]"
+                  />
+                </label>
+              ))}
+            </div>
           ))}
         </section>
 
@@ -310,14 +350,33 @@ export default function SettingsPage() {
               Invalidates all active HTTP-only session cookies everywhere.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleLogoutAll}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-white/20 hover:border-white/40 text-xs font-semibold text-white"
-          >
-            <LogOut size={14} />
-            <span>Logout All Devices</span>
-          </button>
+          {!confirmLogoutAll ? (
+            <button
+              type="button"
+              onClick={() => setConfirmLogoutAll(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-white/20 hover:border-white/40 text-xs font-semibold text-white"
+            >
+              <LogOut size={14} />
+              <span>Logout All Devices</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={handleLogoutAll}
+                className="px-3.5 py-2 rounded-xl bg-red-500 text-white font-bold"
+              >
+                Confirm Sign Out Everywhere
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmLogoutAll(false)}
+                className="px-3 py-2 rounded-xl bg-white/10 text-white"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-red-500/20">

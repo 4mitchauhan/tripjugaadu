@@ -173,7 +173,7 @@ export function LoginForm() {
           }`}
         >
           <Phone size={14} aria-hidden="true" />
-          <span>Mobile OTP</span>
+          <span>Email / Mobile OTP</span>
         </button>
       </div>
 
@@ -313,19 +313,19 @@ export function LoginForm() {
               htmlFor="login-phone-otp"
               className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#CBD5E1] mb-1.5"
             >
-              Registered Mobile Number
+              Registered Email or Mobile Number
             </label>
             <input
               id="login-phone-otp"
-              type="tel"
-              autoComplete="tel"
+              type="text"
+              autoComplete="username"
               value={phoneInput}
               onChange={(e) => setPhoneInput(e.target.value)}
-              placeholder="+91 98765 43210"
+              placeholder="amit@tripjugaadu.com or +91 98765 43210"
               className="w-full px-4 py-3 rounded-xl bg-[#010611] border border-white/15 focus:border-[#00AEEF] focus:ring-2 focus:ring-[#00AEEF]/25 text-sm text-white outline-none transition-all"
             />
             <p className="mt-1.5 text-[11px] text-[#94A3B8]">
-              Demo traveller mobile: <code className="text-[#CBD5E1]">+91 98765 43210</code>
+              Enter your email for a Resend OTP or mobile: <code className="text-[#CBD5E1]">+91 98765 43210</code>
             </p>
           </div>
 

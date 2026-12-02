@@ -4,8 +4,12 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Calendar,
+  Check,
+  Copy,
+  FileText,
   MapPin,
   Phone,
+  ShieldCheck,
   Ticket,
   Users,
   XCircle,
@@ -23,16 +27,26 @@ const BOOKING_STATUS_CLASS: Record<BookingRecord['bookingStatus'], string> = {
   Pending: 'bg-amber-500/15 text-amber-300 border-amber-400/35',
   Completed: 'bg-white/10 text-[#CBD5E1] border-white/20',
   Cancelled: 'bg-red-500/15 text-red-300 border-red-400/35',
+  Refunded: 'bg-teal-500/15 text-teal-300 border-teal-400/35',
 };
 
 export function BookingCard({ booking, onCancel }: BookingCardProps) {
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [copiedRef, setCopiedRef] = useState(false);
 
   const canCancel =
-    booking.bookingStatus !== 'Cancelled' && booking.bookingStatus !== 'Completed';
+    booking.bookingStatus !== 'Cancelled' &&
+    booking.bookingStatus !== 'Completed' &&
+    booking.bookingStatus !== 'Refunded';
+
+  const handleCopyRef = () => {
+    navigator.clipboard?.writeText(booking.bookingRef).catch(() => {});
+    setCopiedRef(true);
+    setTimeout(() => setCopiedRef(false), 1800);
+  };
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#071B3A]/50 p-5 flex flex-col gap-4">
+    <div className="rounded-2xl border border-white/10 hover:border-white/20 bg-[#071B3A]/45 p-5 flex flex-col gap-4 transition-colors">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div className="flex gap-4 min-w-0">
           <img
@@ -43,9 +57,15 @@ export function BookingCard({ booking, onCancel }: BookingCardProps) {
           />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[11px] font-bold text-[#38BDF8]">
-                {booking.bookingRef}
-              </span>
+              <button
+                type="button"
+                onClick={handleCopyRef}
+                title="Copy booking reference"
+                className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#38BDF8] hover:text-white"
+              >
+                <span>{booking.bookingRef}</span>
+                {copiedRef ? <Check size={11} /> : <Copy size={11} />}
+              </button>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
                   BOOKING_STATUS_CLASS[booking.bookingStatus]
@@ -85,6 +105,13 @@ export function BookingCard({ booking, onCancel }: BookingCardProps) {
                 <span>{booking.travelers} guests</span>
               </span>
             </div>
+
+            {booking.cancellationPolicy && (
+              <p className="mt-2 text-[11px] text-[#94A3B8] inline-flex items-center gap-1.5">
+                <ShieldCheck size={12} className="text-[#14B8A6] shrink-0" aria-hidden="true" />
+                <span>{booking.cancellationPolicy}</span>
+              </p>
+            )}
           </div>
         </div>
 
@@ -93,6 +120,11 @@ export function BookingCard({ booking, onCancel }: BookingCardProps) {
           <span className="text-lg font-bold text-white tabular-nums">
             ₹{booking.amount.toLocaleString('en-IN')}
           </span>
+          {booking.invoiceNumber && (
+            <span className="text-[11px] text-[#64748B] block mt-0.5">
+              {booking.invoiceNumber}
+            </span>
+          )}
         </div>
       </div>
 
@@ -105,6 +137,14 @@ export function BookingCard({ booking, onCancel }: BookingCardProps) {
           >
             <Ticket size={14} aria-hidden="true" />
             <span>Digital Ticket</span>
+          </Link>
+
+          <Link
+            href={`/bookings/${booking.id}`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/15 hover:border-white/30 text-xs font-semibold text-[#CBD5E1] hover:text-white transition-colors"
+          >
+            <FileText size={13} aria-hidden="true" />
+            <span>Invoice</span>
           </Link>
 
           <a

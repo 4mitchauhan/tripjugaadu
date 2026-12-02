@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedSessionUser } from '@/lib/auth/cookies';
-import { changeUserPassword } from '@/lib/auth/serverStore';
+import { changeUserPassword, persistAuthUsersAsync } from '@/lib/auth/serverStore';
 
 export async function POST(req: NextRequest) {
   const sessionUser = await getAuthenticatedSessionUser();
@@ -26,6 +26,8 @@ export async function POST(req: NextRequest) {
     if (!result.ok) {
       return NextResponse.json({ message: result.message }, { status: result.status });
     }
+
+    await persistAuthUsersAsync();
 
     return NextResponse.json({
       status: 'success',
