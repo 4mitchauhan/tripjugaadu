@@ -9,6 +9,22 @@ export interface SendEmailResult {
 
 const RESEND_API_URL = 'https://api.resend.com/emails';
 const DEFAULT_FROM_EMAIL = 'TripJugaadu <onboarding@resend.dev>';
+const SIMPLE_EMAIL_RE = /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/;
+const NAMED_EMAIL_RE = /^[^<>]+<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>$/;
+
+function normalizeFromAddress(raw?: string): string {
+  if (!raw) return DEFAULT_FROM_EMAIL;
+  const cleaned = raw
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .replace(/[\r\n]+/g, ' ')
+    .trim();
+  if (!cleaned) return DEFAULT_FROM_EMAIL;
+  if (SIMPLE_EMAIL_RE.test(cleaned) || NAMED_EMAIL_RE.test(cleaned)) {
+    return cleaned;
+  }
+  return DEFAULT_FROM_EMAIL;
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -50,7 +66,7 @@ export async function sendOtpEmail(params: {
   purpose: OtpPurpose;
   recipientName?: string;
 }): Promise<SendEmailResult> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const apiKey = process.env.RESEND_API_KEY?.trim().replace(/^["'`]+|["'`]+$/g, '');
   if (!apiKey) {
     return {
       sent: false,
@@ -59,7 +75,7 @@ export async function sendOtpEmail(params: {
     };
   }
 
-  const from = process.env.RESEND_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
+  const from = normalizeFromAddress(process.env.RESEND_FROM_EMAIL);
   const copy = getEmailCopy(params.purpose, params.code);
   const safeName = params.recipientName?.trim()
     ? escapeHtml(params.recipientName.trim())
