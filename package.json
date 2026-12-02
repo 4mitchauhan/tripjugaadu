@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "next dev",
     "dev:api": "npm --prefix apps/api run dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
+    "postinstall": "prisma generate",
     "start": "next start",
     "lint": "eslint"
   },
