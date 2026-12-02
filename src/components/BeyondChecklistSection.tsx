@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Star, Clock, MapPin, Sparkles } from 'lucide-react';
 import { AddToTripButton } from '@/components/trip-cart/AddToTripButton';
-import { BookableItem } from '@/lib/tripCartTypes';
+import { BookableItem, resolveDestinationMeta } from '@/lib/tripCartTypes';
 
 interface VisualExperienceItem {
   id: string;
@@ -186,10 +186,15 @@ export default function BeyondChecklistSection() {
         {/* 6-Card High-Impact Visual Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
           {filteredItems.map((item) => {
+            const destMeta = resolveDestinationMeta(item.location);
             const expBookable: BookableItem = {
               id: `exp-${item.id}`,
-              type: 'activity',
-              city: item.location.includes(',') ? item.location.split(',')[0].trim() : item.location,
+              itemId: item.id,
+              itemType: 'EXPERIENCE',
+              type: 'experience',
+              destinationId: destMeta.destinationId,
+              destinationName: destMeta.destinationName,
+              city: destMeta.destinationName,
               title: item.name,
               image: item.image,
               price: item.price,
@@ -204,7 +209,7 @@ export default function BeyondChecklistSection() {
             return (
               <div
                 key={item.id}
-                className="group relative rounded-3xl overflow-hidden bg-[#0A101D] border border-white/10 hover:border-sky-500/50 shadow-2xl transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_20px_45px_rgba(56,189,248,0.15)] flex flex-col h-[460px]"
+                className="group relative rounded-3xl overflow-hidden bg-[#0A101D] border border-white/10 hover:border-sky-500/50 shadow-2xl transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_20px_45px_rgba(56,189,248,0.15)] flex flex-col min-h-[380px] sm:min-h-[430px] lg:min-h-[460px]"
               >
                 {/* Clickable Overlay Link */}
                 <Link

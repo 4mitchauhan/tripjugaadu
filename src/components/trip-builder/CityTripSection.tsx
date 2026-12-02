@@ -64,11 +64,11 @@ export function CityTripSection({
 
   return (
     <section
-      id={`city-${group.city.toLowerCase().replace(/\s+/g, '-')}`}
-      aria-label={`${group.city} trip section`}
+      id={`dest-${group.destinationId}`}
+      aria-label={`${group.destinationName} trip section`}
       className="rounded-2xl bg-[#071B3A]/45 border border-[var(--border-color)] transition-colors"
     >
-      {/* ── CITY HEADER ── */}
+      {/* ── DESTINATION GROUP HEADER ── */}
       <div
         className={`px-5 py-4 flex flex-wrap items-center justify-between gap-3 ${
           isCollapsed ? 'rounded-2xl' : 'rounded-t-2xl border-b border-[var(--border-color)]'
@@ -76,7 +76,7 @@ export function CityTripSection({
       >
         <button
           type="button"
-          onClick={() => onToggleCollapse(group.city)}
+          onClick={() => onToggleCollapse(group.destinationId)}
           aria-expanded={!isCollapsed}
           className="flex items-center gap-3 text-left flex-1 min-w-0 cursor-pointer"
         >
@@ -86,11 +86,11 @@ export function CityTripSection({
 
           <div className="min-w-0">
             <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] normal-case font-sans leading-tight truncate">
-              {group.city}, {region}
+              {group.destinationName}, {region}
             </h2>
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8] mt-0.5">
               <span>
-                {group.items.length} selected {group.items.length === 1 ? 'item' : 'items'}
+                {group.items.length} {group.items.length === 1 ? 'item' : 'items'}
               </span>
               {cityDateSpan && (
                 <>
@@ -100,7 +100,7 @@ export function CityTripSection({
               )}
               <span>•</span>
               <span className="font-semibold text-[#F8FAFC] tabular-nums">
-                {formatPrice(group.subtotal)}
+                Subtotal — {formatPrice(group.subtotal)}
               </span>
             </div>
           </div>
@@ -141,8 +141,8 @@ export function CityTripSection({
 
           <button
             type="button"
-            onClick={() => onToggleCollapse(group.city)}
-            aria-label={isCollapsed ? `Expand ${group.city}` : `Collapse ${group.city}`}
+            onClick={() => onToggleCollapse(group.destinationId)}
+            aria-label={isCollapsed ? `Expand ${group.destinationName}` : `Collapse ${group.destinationName}`}
             className="p-2 rounded-lg hover:bg-white/10 text-[#CBD5E1] transition-colors"
           >
             {isCollapsed ? <ChevronDown size={18} /> : <ChevronUp size={18} />}

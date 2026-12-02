@@ -576,7 +576,7 @@ export default function CheckoutPage() {
 
           {/* RIGHT COLUMN: City-grouped summary + Price breakdown */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="bg-[#07132B]/80 border border-white/10 rounded-3xl p-6 backdrop-blur-xl shadow-xl space-y-6">
+            <div className="bg-[#07132B]/80 border border-white/10 rounded-3xl p-4 sm:p-6 backdrop-blur-xl shadow-xl space-y-6">
               <div className="flex items-center justify-between pb-4 border-b border-white/10">
                 <h3 className="font-bold text-white uppercase tracking-wider text-xs">
                   Expedition Itinerary ({itemCount} {itemCount === 1 ? 'item' : 'items'})

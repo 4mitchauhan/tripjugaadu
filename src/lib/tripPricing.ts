@@ -72,10 +72,10 @@ export function calculateCategoryBreakdown(items: TripCartItem[]) {
     const amount = entry.calculatedPrice || 0;
     if (entry.item.type === 'stay') {
       hotelsTotal += amount;
-    } else if (entry.item.type === 'activity') {
-      activitiesTotal += amount;
-    } else {
+    } else if (entry.item.type === 'transport') {
       transportTotal += amount;
+    } else {
+      activitiesTotal += amount;
     }
   });
 

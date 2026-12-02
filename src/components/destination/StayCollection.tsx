@@ -4,7 +4,7 @@ import React, { useRef, useState } from 'react';
 import { Star, MapPin, ChevronLeft, ChevronRight, Hotel, X } from 'lucide-react';
 import { CityStay } from '@/lib/destinationProfiles';
 import { AddToTripButton } from '@/components/trip-cart/AddToTripButton';
-import { BookableItem } from '@/lib/tripCartTypes';
+import { BookableItem, resolveDestinationMeta } from '@/lib/tripCartTypes';
 
 interface StayCollectionProps {
   destinationName: string;
@@ -76,11 +76,16 @@ export default function StayCollection({ destinationName, stays }: StayCollectio
 
   const featured = allStays[0];
   const carouselStays = allStays.slice(1);
+  const destMeta = resolveDestinationMeta(destinationName);
 
   const toBookable = (stay: CityStay): BookableItem => ({
     id: `stay-${stay.id}`,
+    itemId: stay.id,
+    itemType: 'STAY',
     type: 'stay',
-    city: destinationName,
+    destinationId: destMeta.destinationId,
+    destinationName: destMeta.destinationName,
+    city: destMeta.destinationName,
     title: stay.name,
     image: stay.image,
     price: stay.pricePerNight,

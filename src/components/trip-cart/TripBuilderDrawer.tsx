@@ -136,14 +136,16 @@ export function TripBuilderDrawer() {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base sm:text-lg font-black uppercase tracking-tight text-white font-display">
-                  Trip Builder Cart
+                  Trip Cart
                 </h2>
                 <span className="px-2 py-0.5 rounded-full bg-cyan-500 text-black text-[11px] font-black font-mono">
                   {itemCount} {itemCount === 1 ? 'item' : 'items'}
                 </span>
               </div>
               <p className="text-[11px] text-white/50">
-                Organized by city · Custom dates · Single checkout
+                {itemCount > 0
+                  ? `${itemCount} ${itemCount === 1 ? 'item' : 'items'} · ${cityGroups.length} ${cityGroups.length === 1 ? 'destination' : 'destinations'}`
+                  : 'Items organized automatically by destination'}
               </p>
             </div>
           </div>
@@ -217,7 +219,7 @@ export function TripBuilderDrawer() {
                   Your Trip Is Empty
                 </h3>
                 <p className="text-xs text-white/50 max-w-xs mx-auto leading-relaxed">
-                  Browse stays, adventures, and local experiences across India and add them to build your unified itinerary.
+                  Start exploring destinations and add adventures, stays, and experiences to build your trip.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-2 pt-2">
@@ -229,7 +231,7 @@ export function TripBuilderDrawer() {
                   }}
                   className="py-2.5 px-5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-bold uppercase tracking-wider transition-all"
                 >
-                  Explore Stays & Activities
+                  Explore Destinations
                 </button>
               </div>
             </div>
@@ -249,10 +251,10 @@ export function TripBuilderDrawer() {
               </div>
 
               {cityGroups.map((group) => (
-                <div key={group.city} className="space-y-3">
+                <div key={group.destinationId} className="space-y-3">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-cyan-300">
                     <MapPin size={13} className="text-cyan-400" />
-                    <span>{group.city} Sequence</span>
+                    <span>{group.destinationName} Sequence</span>
                   </div>
 
                   <div className="relative pl-6 space-y-4 border-l border-cyan-500/30 ml-2">
@@ -322,16 +324,16 @@ export function TripBuilderDrawer() {
 
               {/* CITY GROUPS */}
               {cityGroups.map((group) => {
-                const isCollapsed = Boolean(collapsedCities[group.city]);
+                const isCollapsed = Boolean(collapsedCities[group.destinationId]);
 
                 return (
                   <div
-                    key={group.city}
+                    key={group.destinationId}
                     className="rounded-2xl bg-white/[0.03] border border-white/10 shadow-lg"
                   >
-                    {/* ── CITY HEADER ── */}
+                    {/* ── DESTINATION GROUP HEADER ── */}
                     <div
-                      onClick={() => toggleCityCollapse(group.city)}
+                      onClick={() => toggleCityCollapse(group.destinationId)}
                       className={`p-3.5 sm:p-4 bg-gradient-to-r from-white/5 to-transparent flex items-center justify-between cursor-pointer hover:bg-white/[0.06] transition-all select-none ${
                         isCollapsed ? 'rounded-2xl' : 'rounded-t-2xl border-b border-white/10'
                       }`}
@@ -341,14 +343,14 @@ export function TripBuilderDrawer() {
                         <div>
                           <div className="flex items-center gap-2">
                             <h3 className="text-sm font-black uppercase tracking-tight text-white font-display">
-                              {group.city}
+                              {group.destinationName}
                             </h3>
                             <span className="text-[10px] text-white/40 font-mono">
                               ({group.items.length} {group.items.length === 1 ? 'item' : 'items'})
                             </span>
                           </div>
                           <span className="text-[11px] text-cyan-300 font-mono font-bold">
-                            ₹{(group.subtotal ?? 0).toLocaleString('en-IN')}
+                            Subtotal — ₹{(group.subtotal ?? 0).toLocaleString('en-IN')}
                           </span>
                         </div>
                       </div>
@@ -402,7 +404,7 @@ export function TripBuilderDrawer() {
                                     <div className="flex items-start justify-between gap-1">
                                       <div>
                                         <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-white/5 text-cyan-400 border border-white/10 inline-block mb-1">
-                                          {cartItem.item.type}
+                                          {cartItem.itemType || cartItem.item.type}
                                         </span>
                                         <h4 className="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-2">
                                           {cartItem.item.title}
@@ -514,7 +516,7 @@ export function TripBuilderDrawer() {
             {/* Price Breakdown */}
             <div className="space-y-1.5 text-xs text-white/70">
               <div className="flex justify-between">
-                <span>Subtotal ({itemCount} items across {cityGroups.length} {cityGroups.length === 1 ? 'city' : 'cities'})</span>
+                <span>Subtotal ({itemCount} {itemCount === 1 ? 'item' : 'items'} · {cityGroups.length} {cityGroups.length === 1 ? 'destination' : 'destinations'})</span>
                 <span className="font-mono text-white">₹{safeSubtotal.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between">

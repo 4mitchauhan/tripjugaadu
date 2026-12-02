@@ -5,6 +5,12 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { DESTINATIONS, ADVENTURES, STAYS, EXPERIENCES } from '@/lib/data';
 import { useTrip } from '@/context/TripContext';
+import { useTripCart } from '@/context/TripCartContext';
+import {
+  BookableItem,
+  resolveDestinationMeta,
+  toCanonicalItemType,
+} from '@/lib/tripCartTypes';
 import {
   Compass,
   MapPin,
@@ -30,15 +36,19 @@ import {
 
 export interface CatalogItem {
   id: string;
+  itemId: string;
+  destinationId: string;
+  destinationName: string;
   name: string;
   location: string;
   region?: string;
-  type: 'Destination' | 'Adventure' | 'Stay' | 'Experience';
+  type: 'Adventure' | 'Stay' | 'Experience';
   category: string;
   difficulty?: string;
   duration: string;
   price: string;
   numericPrice: number;
+  priceUnit: 'per person' | 'per night';
   rating: number;
   reviews: number;
   image: string;
@@ -47,8 +57,16 @@ export interface CatalogItem {
   tags: string[];
 }
 
+export interface WallHighlight {
+  label: string;
+  href: string;
+  itemType?: 'Adventure' | 'Stay' | 'Experience';
+  itemId?: string;
+}
+
 export interface WallPlace {
   id: string;
+  destinationId: string;
   name: string;
   region: string;
   vibe: 'Himalayan' | 'Valleys' | 'Coastal' | 'Hidden';
@@ -58,14 +76,15 @@ export interface WallPlace {
   rank: string;
   image: string;
   description: string;
-  highlights: string[];
+  highlights: WallHighlight[];
   href: string;
 }
 
-// ── THE WALL OF MUST-EXPLORE PLACES (9 Iconic Subcontinent Wonders) ──
+// ── THE WALL OF MUST-EXPLORE PLACES (Discovery-First Destination Containers) ──
 const MUST_EXPLORE_PLACES: WallPlace[] = [
   {
     id: 'rishikesh',
+    destinationId: 'destination-rishikesh',
     name: 'Rishikesh',
     region: 'Uttarakhand',
     vibe: 'Valleys',
@@ -75,11 +94,16 @@ const MUST_EXPLORE_PLACES: WallPlace[] = [
     rank: '#01 MUST EXPLORE',
     image: 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&q=80',
     description: 'The adventure capital of India, nestled along the turquoise Ganges with white-water rapids and cliffside bungee jumps.',
-    highlights: ['🌊 Grade IV Rapids', '🪂 83m Fixed Bungee', '🧘 Sunset Ganga Aarti'],
+    highlights: [
+      { label: '🌊 Grade IV Rapids', itemType: 'Adventure', itemId: 'rafting', href: '/adventure/rafting' },
+      { label: '🪂 83m Fixed Bungee', itemType: 'Adventure', itemId: 'bungee', href: '/adventure/bungee' },
+      { label: '🧘 Yoga & Ganga Rituals', itemType: 'Experience', itemId: 'wellness', href: '/experience/wellness' },
+    ],
     href: '/destination/rishikesh',
   },
   {
     id: 'ladakh',
+    destinationId: 'destination-ladakh',
     name: 'Ladakh',
     region: 'Jammu & Kashmir / Ladakh',
     vibe: 'Himalayan',
@@ -89,11 +113,16 @@ const MUST_EXPLORE_PLACES: WallPlace[] = [
     rank: '#02 MUST EXPLORE',
     image: 'https://images.unsplash.com/photo-1598091383021-15ddea10925d?w=800&q=80',
     description: 'The raw rooftop of the world — high alpine mountain passes, starlit galactic skies, and crystalline glacial lakes.',
-    highlights: ['🏔️ Khardung La 18,380ft', '🌌 Starlit Milky Way', '🧊 Pangong Tso Lake'],
+    highlights: [
+      { label: '🌌 Dark Sky Astro Trail', itemType: 'Experience', itemId: 'photography', href: '/experience/photography' },
+      { label: '🧊 Pangong Lake Domes', itemType: 'Stay', itemId: 'pangong-stargazer', href: '/stay/pangong-stargazer' },
+      { label: '🏔️ Khardung La Guide', href: '/destination/ladakh#places' },
+    ],
     href: '/destination/ladakh',
   },
   {
     id: 'manali',
+    destinationId: 'destination-manali',
     name: 'Manali',
     region: 'Himachal Pradesh',
     vibe: 'Himalayan',
@@ -103,11 +132,16 @@ const MUST_EXPLORE_PLACES: WallPlace[] = [
     rank: '#03 MUST EXPLORE',
     image: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=800&q=80',
     description: 'Pine-scented alpine valleys, high-altitude Rohtang passes, and raging river runs beneath jagged snow peaks.',
-    highlights: ['🌲 Solang Pine Valley', '⛷️ Rohtang Snow Passes', '🎒 Beas River Trails'],
+    highlights: [
+      { label: '🥾 Hampta Pass Trek', itemType: 'Adventure', itemId: 'trekking', href: '/adventure/trekking' },
+      { label: '🏡 Snow Pine Lodge', itemType: 'Stay', itemId: 'mountain-lodge', href: '/stay/mountain-lodge' },
+      { label: '✨ Solang Glass Chalet', itemType: 'Stay', itemId: 'whispering-deodars', href: '/stay/whispering-deodars' },
+    ],
     href: '/destination/manali',
   },
   {
     id: 'kasol',
+    destinationId: 'destination-kasol',
     name: 'Kasol & Parvati',
     region: 'Himachal Pradesh',
     vibe: 'Valleys',
@@ -117,11 +151,16 @@ const MUST_EXPLORE_PLACES: WallPlace[] = [
     rank: '#04 MUST EXPLORE',
     image: 'https://images.unsplash.com/photo-1494783367193-149034c05e8f?w=800&q=80',
     description: 'A mythic valley of mist, hot sulfur springs, pine forests, and transcendent mountain trails leading to Kheerganga.',
-    highlights: ['♨️ Kheerganga Hot Springs', '⛺ Riverside Alpine Camps', '🌿 Tosh & Malana Trails'],
+    highlights: [
+      { label: '⛺ Parvati River Camp', itemType: 'Adventure', itemId: 'camping', href: '/adventure/camping' },
+      { label: '🌲 Chalal Alpine Camp', itemType: 'Stay', itemId: 'alpine-camp', href: '/stay/alpine-camp' },
+      { label: '♨️ Hot Springs Trails', href: '/destination/kasol#places' },
+    ],
     href: '/destination/kasol',
   },
   {
     id: 'goa',
+    destinationId: 'destination-goa',
     name: 'Goa Coastal',
     region: 'Western India',
     vibe: 'Coastal',
@@ -131,11 +170,16 @@ const MUST_EXPLORE_PLACES: WallPlace[] = [
     rank: '#05 MUST EXPLORE',
     image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800&q=80',
     description: 'Secluded golden beaches, Portuguese colonial architecture, bohemian sunset markets, and crystal coastal scuba.',
-    highlights: ['🏖️ Palolem & Cola Bay', '🏛️ Portuguese Baroque', '🏄 Scuba & Water Trails'],
+    highlights: [
+      { label: '🏄 Grande Island Scuba', itemType: 'Adventure', itemId: 'scuba', href: '/adventure/scuba' },
+      { label: '🏛️ Heritage Pool Villa', itemType: 'Stay', itemId: 'heritage-villa', href: '/stay/heritage-villa' },
+      { label: '🏖️ Palolem & Cola Bay', href: '/destination/goa#places' },
+    ],
     href: '/destination/goa',
   },
   {
     id: 'mussoorie',
+    destinationId: 'destination-mussoorie',
     name: 'Mussoorie',
     region: 'Uttarakhand',
     vibe: 'Coastal',
@@ -145,11 +189,16 @@ const MUST_EXPLORE_PLACES: WallPlace[] = [
     rank: '#06 MUST EXPLORE',
     image: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=800&q=80',
     description: 'The historic Queen of Hills — panoramic Himalayan sunsets, the famous winterline horizon, and misty pine trails.',
-    highlights: ['🌁 Winterline Horizon', '🌲 Benog Sanctuary', '🏡 Heritage Mountain Homes'],
+    highlights: [
+      { label: '🏰 Savoy Heritage Stay', itemType: 'Stay', itemId: 'savoy-palace', href: '/stay/savoy-palace' },
+      { label: '🌁 Winterline Horizon', href: '/destination/mussoorie#places' },
+      { label: '🌲 Benog Trail Guide', href: '/destination/mussoorie#adventures' },
+    ],
     href: '/destination/mussoorie',
   },
   {
     id: 'bir-billing',
+    destinationId: 'destination-bir-billing',
     name: 'Bir Billing',
     region: 'Himachal Pradesh',
     vibe: 'Himalayan',
@@ -159,11 +208,16 @@ const MUST_EXPLORE_PLACES: WallPlace[] = [
     rank: '#07 MUST EXPLORE',
     image: 'https://images.unsplash.com/photo-1586348943529-beaae6c28db9?w=800&q=80',
     description: 'World-renowned paragliding capital where you soar above emerald Tibetan monasteries and Dhauladhar cliffs.',
-    highlights: ['🪂 2400m Thermal Flights', '🛕 Chokling Monastery', '☕ Organic Tea Gardens'],
+    highlights: [
+      { label: '🪂 Tandem Paragliding', itemType: 'Adventure', itemId: 'paragliding', href: '/adventure/paragliding' },
+      { label: '🛕 Chokling Monastery', href: '/adventure/paragliding' },
+      { label: '☕ Tea Estate Stays', href: '/stays' },
+    ],
     href: '/adventure/paragliding',
   },
   {
     id: 'spiti-valley',
+    destinationId: 'destination-spiti-valley',
     name: 'Spiti Valley',
     region: 'Himachal Pradesh',
     vibe: 'Hidden',
@@ -173,11 +227,16 @@ const MUST_EXPLORE_PLACES: WallPlace[] = [
     rank: '#08 MUST EXPLORE',
     image: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80',
     description: 'The Middle Land between Tibet and India — 1000-year-old cliffside monasteries, lunar landscapes, and fossil villages.',
-    highlights: ['🏰 1000yr Key Monastery', '🌙 Chandra Taal Crescent', '🚙 High Pass 4x4 Overland'],
+    highlights: [
+      { label: '🌌 Astro Photography', itemType: 'Experience', itemId: 'photography', href: '/experience/photography' },
+      { label: '🥾 High Alpine Trek', itemType: 'Adventure', itemId: 'trekking', href: '/adventure/trekking' },
+      { label: '🏰 Key & Chandra Taal', href: '/destination/ladakh#places' },
+    ],
     href: '/destination/ladakh',
   },
   {
     id: 'meghalaya',
+    destinationId: 'destination-meghalaya',
     name: 'Meghalaya',
     region: 'Northeast India',
     vibe: 'Hidden',
@@ -187,7 +246,11 @@ const MUST_EXPLORE_PLACES: WallPlace[] = [
     rank: '#09 MUST EXPLORE',
     image: 'https://images.unsplash.com/photo-1504851149312-7a075b496cc7?w=800&q=80',
     description: 'The Abode of Clouds — living bio-engineered root bridges, thunderous jungle waterfalls, and subterranean caves.',
-    highlights: ['🌿 Double Decker Root Bridge', '💧 Nohkalikai Falls', '🛶 Crystal Dawki River'],
+    highlights: [
+      { label: '🌿 Tea & Forest Trails', itemType: 'Experience', itemId: 'nature', href: '/experience/nature' },
+      { label: '🌾 Indigenous Village Walk', itemType: 'Experience', itemId: 'local-guides', href: '/experience/local-guides' },
+      { label: '🥾 Ridge & Canyon Trek', itemType: 'Adventure', itemId: 'trekking', href: '/adventure/trekking' },
+    ],
     href: '/adventure/trekking',
   },
 ];
@@ -196,8 +259,12 @@ const MUST_EXPLORE_PLACES: WallPlace[] = [
 const UNIFIED_CATALOG: CatalogItem[] = [
   ...ADVENTURES.map((a): CatalogItem => {
     const numericPrice = parseInt(a.price.replace(/[^\d]/g, ''), 10) || 3999;
+    const dest = resolveDestinationMeta(a.location);
     return {
       id: a.id,
+      itemId: a.id,
+      destinationId: dest.destinationId,
+      destinationName: dest.destinationName,
       name: a.name,
       location: a.location,
       region: a.location === 'Rishikesh' ? 'Uttarakhand' : a.location === 'Goa' ? 'Western India' : 'Himachal Pradesh',
@@ -209,6 +276,7 @@ const UNIFIED_CATALOG: CatalogItem[] = [
       duration: a.duration,
       price: a.price,
       numericPrice,
+      priceUnit: 'per person',
       rating: a.id === 'rafting' ? 4.9 : a.id === 'bungee' ? 4.9 : 4.8,
       reviews: a.id === 'rafting' ? 230 : a.id === 'paragliding' ? 190 : 120,
       image: a.image,
@@ -218,18 +286,29 @@ const UNIFIED_CATALOG: CatalogItem[] = [
     };
   }),
   ...STAYS.map((s): CatalogItem => {
-    const numericPrice = parseInt(s.price.replace(/[^\d]/g, ''), 10) || 4999;
+    const numericPrice = s.numericPrice || parseInt(s.price.replace(/[^\d]/g, ''), 10) || 4999;
+    const dest = resolveDestinationMeta(s.location);
     return {
       id: s.id,
+      itemId: s.id,
+      destinationId: dest.destinationId,
+      destinationName: dest.destinationName,
       name: s.name,
       location: s.location,
-      region: s.location === 'Rishikesh' ? 'Uttarakhand' : s.location === 'Goa' ? 'Western India' : 'Himachal Pradesh',
+      region: s.location.includes('Rishikesh') || s.location.includes('Tehri') || s.location.includes('Mussoorie')
+        ? 'Uttarakhand'
+        : s.location.includes('Goa')
+        ? 'Western India'
+        : s.location.includes('Ladakh')
+        ? 'Ladakh'
+        : 'Himachal Pradesh',
       type: 'Stay',
       category: 'Boutique & Eco-Stays',
       difficulty: 'Comfort',
       duration: 'Nightly',
       price: s.price,
       numericPrice,
+      priceUnit: 'per night',
       rating: parseFloat(s.rating) || 4.7,
       reviews: 95,
       image: s.image,
@@ -240,17 +319,22 @@ const UNIFIED_CATALOG: CatalogItem[] = [
   }),
   ...EXPERIENCES.map((e): CatalogItem => {
     const numericPrice = e.id === 'local-food' ? 1499 : e.id === 'culture' ? 2200 : e.id === 'wellness' ? 4500 : 2800;
+    const dest = resolveDestinationMeta(e.location);
     return {
       id: e.id,
+      itemId: e.id,
+      destinationId: dest.destinationId,
+      destinationName: dest.destinationName,
       name: e.name,
       location: e.location,
-      region: e.location === 'Rishikesh' ? 'Uttarakhand' : 'Himachal Pradesh',
+      region: e.location === 'Rishikesh' ? 'Uttarakhand' : e.location === 'Leh Ladakh' ? 'Ladakh' : 'Himachal Pradesh',
       type: 'Experience',
       category: e.id === 'wellness' ? 'Wellness & Solitude' : 'Cultural & Culinary',
       difficulty: 'All Levels',
       duration: e.duration,
       price: `₹${numericPrice.toLocaleString('en-IN')}`,
       numericPrice,
+      priceUnit: 'per person',
       rating: 4.9,
       reviews: 86,
       image: e.image,
@@ -264,7 +348,12 @@ const UNIFIED_CATALOG: CatalogItem[] = [
 function ExploreContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { toggleFavorite, isFavorite, addToTrip, isInTrip } = useTrip();
+  const { toggleFavorite, isFavorite, addToTrip } = useTrip();
+  const {
+    addToTrip: addToCart,
+    removeByItemId: removeFromCart,
+    isInTrip: isItemInCart,
+  } = useTripCart();
 
   // Search & Filter States
   const [searchTerm, setSearchTerm] = useState(searchParams?.get('q') || '');
@@ -340,35 +429,56 @@ function ExploreContent() {
     }
   };
 
-  const handleAddPlaceToTrip = (place: WallPlace) => {
-    addToTrip({
-      id: `place-${place.id}`,
-      name: `${place.name} Exploration`,
-      location: place.name,
-      price: 'Included',
-      numericPrice: 0,
-      image: place.image,
-      duration: place.duration,
-      type: 'adventure',
-      category: 'Destination Blueprint',
-      rating: place.rating,
-      reviews: place.reviews,
-    }, 'adventure');
-    setAddedItemFeedback(`${place.name} Expedition`);
-    setTimeout(() => setAddedItemFeedback(null), 3000);
-  };
+  const handleToggleCatalogItem = (item: CatalogItem) => {
+    const canonicalType = toCanonicalItemType(item.type);
+    if (isItemInCart(canonicalType, item.itemId)) {
+      removeFromCart(canonicalType, item.itemId);
+      setAddedItemFeedback(null);
+      return;
+    }
 
-  const handleAddTrip = (item: CatalogItem) => {
-    addToTrip({
-      id: item.id,
+    const legacyType =
+      item.type === 'Stay'
+        ? 'stay'
+        : item.type === 'Experience'
+        ? 'experience'
+        : 'adventure';
+
+    const bookable: BookableItem = {
+      id: `${canonicalType.toLowerCase()}-${item.itemId}`,
+      itemId: item.itemId,
+      itemType: canonicalType,
+      type: legacyType,
+      destinationId: item.destinationId,
+      destinationName: item.destinationName,
+      city: item.destinationName,
       title: item.name,
-      location: item.location,
-      price: item.price,
       image: item.image,
-      category: item.type.toLowerCase() as any,
-    });
-    setAddedItemFeedback(item.name);
-    setTimeout(() => setAddedItemFeedback(null), 3000);
+      price: item.numericPrice,
+      priceUnit: item.priceUnit,
+      duration: item.duration,
+      maxGuests: legacyType === 'stay' ? 6 : 10,
+      description: item.description,
+    };
+
+    const res = addToCart(bookable);
+    if (res.success) {
+      addToTrip(
+        {
+          id: item.itemId,
+          name: item.name,
+          location: item.location,
+          price: item.price,
+          numericPrice: item.numericPrice,
+          image: item.image,
+          duration: item.duration,
+          rating: String(item.rating),
+        },
+        legacyType
+      );
+      setAddedItemFeedback(`${item.name} (${item.destinationName})`);
+      setTimeout(() => setAddedItemFeedback(null), 3000);
+    }
   };
 
   const isAnyFilterActive = searchTerm || selectedType !== 'All' || selectedRegion !== 'All' || selectedDifficulty !== 'All';
@@ -529,93 +639,93 @@ function ExploreContent() {
             ))}
           </div>
 
-          {/* The Wall Grid: Strict Proportional 16:10 Fitted Cards */}
+          {/* The Wall Grid: Discovery-Only Destination Cards */}
           <div className="places-wall-grid">
             {filteredWallPlaces.map((place) => {
               const favorited = isFavorite(place.id);
               return (
-                <div key={place.id} className="place-wall-card group">
-                  <div className="place-wall-card__media">
-                    <img
-                      src={place.image}
-                      alt={place.name}
-                      className="place-wall-card__img"
-                      loading="lazy"
-                    />
-                    <div className="place-wall-card__gradient" />
+                <article key={place.id} className="place-wall-card group">
+                  {/* Layer 1: Full-Bleed Background Image */}
+                  <img
+                    src={place.image}
+                    alt={place.name}
+                    className="place-wall-card__img"
+                    loading="lazy"
+                  />
 
-                    {/* Top Row: Rank Badge & Wishlist Heart */}
-                    <div className="place-wall-card__top">
-                      <span className="place-wall-card__rank">{place.rank}</span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          toggleFavorite(place.id);
-                        }}
-                        className={`card-wishlist-btn ${favorited ? 'card-wishlist-btn--active' : ''}`}
-                        aria-label={favorited ? 'Remove from wishlist' : 'Add to wishlist'}
-                      >
-                        <Heart size={16} className={favorited ? 'fill-red-500 text-red-500' : ''} />
-                      </button>
-                    </div>
+                  {/* Layer 2: Multi-Stop Readability Gradient Overlay */}
+                  <div className="place-wall-card__gradient" aria-hidden="true" />
 
-                    {/* Bottom Content Body */}
-                    <div className="place-wall-card__body">
+                  {/* Layer 3: Independent Corner Favorite Button (44px touch target) */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      toggleFavorite(place.id);
+                    }}
+                    className={`place-wall-card__fav ${favorited ? 'place-wall-card__fav--active' : ''}`}
+                    aria-label={favorited ? `Remove ${place.name} from wishlist` : `Add ${place.name} to wishlist`}
+                  >
+                    <Heart size={18} className={favorited ? 'fill-red-500 text-red-500' : ''} />
+                  </button>
+
+                  {/* Layer 4: Normal-Flow Card Content */}
+                  <div className="place-wall-card__content">
+                    {/* Header: Rank, Location, Title (Right padding clears Favorite button) */}
+                    <header className="place-wall-card__header">
+                      <div className="place-wall-card__meta-row">
+                        <span className="place-wall-card__rank">{place.rank}</span>
+                        <span className="place-wall-card__rating">
+                          <Star size={12} className="fill-amber-400 text-amber-400" />
+                          <span>{place.rating.toFixed(1)}</span>
+                        </span>
+                      </div>
+
                       <div className="place-wall-card__location">
-                        <MapPin size={11} strokeWidth={2.5} />
+                        <MapPin size={12} strokeWidth={2.3} className="shrink-0" />
                         <span>{place.region} · {place.duration}</span>
                       </div>
 
                       <h3 className="place-wall-card__title">{place.name}</h3>
-                      <p className="place-wall-card__desc">{place.description}</p>
+                    </header>
 
-                      {/* Highlights */}
-                      <div className="place-wall-card__tags">
-                        {place.highlights.map((h, i) => (
-                          <span key={i} className="place-wall-card__tag">
-                            {h}
-                          </span>
-                        ))}
-                      </div>
+                    {/* Description: Dedicated Readable Line-Clamped Block */}
+                    <p className="place-wall-card__desc">{place.description}</p>
 
-                      {/* Card Actions */}
-                      <div className="place-wall-card__actions">
-                        <Link href={place.href} className="place-wall-card__cta">
-                          <span>Explore Place</span>
-                          <ArrowRight size={13} strokeWidth={2} />
+                    {/* Facility / Activity Discovery Shortcuts (Clickable links to real items) */}
+                    <div className="place-wall-card__tags" aria-label={`Featured highlights in ${place.name}`}>
+                      {place.highlights.map((h, i) => (
+                        <Link
+                          key={`${place.destinationId}-chip-${i}`}
+                          href={h.href}
+                          className="place-wall-card__tag hover:border-cyan-400/60 hover:bg-cyan-500/20 hover:text-cyan-200 transition-colors"
+                          title={h.itemType ? `Open ${h.itemType.toLowerCase()} details` : `Explore ${place.name}`}
+                        >
+                          {h.label}
                         </Link>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleAddPlaceToTrip(place);
-                            }}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                              isInTrip(`place-${place.id}`)
-                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                                : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500 hover:text-black'
-                            }`}
-                          >
-                            <Plus size={12} />
-                            <span>{isInTrip(`place-${place.id}`) ? 'In Trip ✓' : '+ Add to Trip Plan'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleFilterByPlace(place.name)}
-                            className="text-xs text-[var(--text-muted)] hover:text-[var(--color-accent)] font-semibold transition-colors flex items-center gap-1 p-1"
-                            title="Filter expeditions in this place"
-                          >
-                            <ChevronRight size={14} />
-                          </button>
-                        </div>
-                      </div>
+                      ))}
+                    </div>
+
+                    {/* Action Bar: Discovery-Only Destination CTA (No City Cart Actions) */}
+                    <div className="place-wall-card__actions">
+                      <Link href={place.href} className="place-wall-card__cta">
+                        <span>Explore Place</span>
+                        <ArrowRight size={14} strokeWidth={2.2} />
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={() => handleFilterByPlace(place.name.split('&')[0].replace('Coastal', '').trim())}
+                        className="place-wall-card__filter-btn"
+                        title={`Browse bookable items in ${place.name}`}
+                        aria-label={`Browse bookable items in ${place.name}`}
+                      >
+                        <ChevronRight size={16} />
+                      </button>
                     </div>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
@@ -733,8 +843,10 @@ function ExploreContent() {
             <div className="catalog-card-grid">
               {filteredCatalog.slice(0, visibleCount).map((item) => {
                 const favorited = isFavorite(item.id);
+                const canonicalType = toCanonicalItemType(item.type);
+                const addedToCart = isItemInCart(canonicalType, item.itemId);
                 return (
-                  <div key={item.id} className="card--poster flex flex-col group relative overflow-hidden rounded-xl border border-white/10 bg-[#071026] transition-all hover:-translate-y-1.5 hover:border-cyan-500/50 hover:shadow-xl hover:shadow-cyan-950/30">
+                  <div key={`${canonicalType}:${item.id}`} className="card--poster flex flex-col group relative overflow-hidden rounded-xl border border-white/10 bg-[#071026] transition-all hover:-translate-y-1.5 hover:border-cyan-500/50 hover:shadow-xl hover:shadow-cyan-950/30">
                     {/* Media Container with Fixed 16:10 Aspect Ratio */}
                     <div className="relative w-full aspect-[16/10] overflow-hidden bg-black">
                       <img
@@ -794,7 +906,7 @@ function ExploreContent() {
                       </div>
 
                       {/* Footer Info & Actions */}
-                      <div className="pt-3 border-t border-white/10 flex items-center justify-between mt-auto">
+                      <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2 mt-auto">
                         <div>
                           <span className="text-[10px] text-white/50 uppercase tracking-wider block">Price</span>
                           <span className="text-base font-bold text-white font-mono">{item.price}</span>
@@ -803,18 +915,23 @@ function ExploreContent() {
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => handleAddTrip(item)}
-                            className="p-2 rounded-lg bg-white/5 border border-white/10 text-white/80 hover:text-white hover:bg-white/15 transition-all"
-                            title="Add to Trip Plan"
-                            aria-label="Add to Trip Plan"
+                            onClick={() => handleToggleCatalogItem(item)}
+                            className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all inline-flex items-center gap-1.5 ${
+                              addedToCart
+                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50 hover:bg-rose-500/15 hover:text-rose-200 hover:border-rose-400/40'
+                                : 'bg-white/5 border-white/15 text-white/85 hover:text-white hover:bg-white/15'
+                            }`}
+                            title={addedToCart ? `Remove ${item.name} from Trip Cart` : `Add ${item.name} to Trip Cart`}
+                            aria-label={addedToCart ? `Added ${item.name} to Trip` : `Add ${item.name} to Trip`}
                           >
-                            <Plus size={15} />
+                            {addedToCart ? <Check size={13} strokeWidth={2.5} /> : <Plus size={13} />}
+                            <span>{addedToCart ? 'Added to Trip' : 'Add to Trip'}</span>
                           </button>
                           <Link
                             href={item.href}
                             className="px-3.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-semibold hover:bg-cyan-500 hover:text-black transition-all flex items-center gap-1"
                           >
-                            <span>Explore</span>
+                            <span>View</span>
                             <ArrowRight size={12} />
                           </Link>
                         </div>
@@ -843,8 +960,8 @@ function ExploreContent() {
 
       {/* ── SECTION 4: TRIP BUILDER CTA ── */}
       <section className="container px-4 mt-12">
-        <div className="p-8 md:p-12 rounded-2xl bg-gradient-to-r from-blue-950/70 via-slate-900/80 to-cyan-950/70 border border-cyan-500/30 backdrop-blur-xl flex flex-col md:flex-row items-center justify-between gap-8 shadow-2xl shadow-cyan-950/40">
-          <div className="max-w-xl text-center md:text-left">
+        <div className="p-6 sm:p-8 lg:p-12 rounded-2xl bg-gradient-to-r from-blue-950/70 via-slate-900/80 to-cyan-950/70 border border-cyan-500/30 backdrop-blur-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-8 shadow-2xl shadow-cyan-950/40">
+          <div className="max-w-xl text-center lg:text-left">
             <span className="text-xs uppercase font-bold tracking-widest text-cyan-400 block mb-2">
               Build Your Trip
             </span>
@@ -856,7 +973,7 @@ function ExploreContent() {
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 shrink-0">
+          <div className="flex flex-col sm:flex-row flex-wrap justify-center lg:justify-end gap-3 sm:gap-4 shrink-0">
             <Link href="/trip-builder" className="btn btn--primary text-xs uppercase px-7 py-3 rounded-xl flex items-center justify-center gap-2">
               <span>Start Trip Builder</span>
               <ArrowRight size={14} />

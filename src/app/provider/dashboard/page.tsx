@@ -261,7 +261,7 @@ export default function ProviderDashboardPage() {
           </div>
 
           {/* Tab Navigation */}
-          <div style={{ display: 'flex', gap: 'var(--space-2)', borderBottom: '1px solid var(--border-color)', marginBottom: 'var(--space-6)' }}>
+          <div className="flex gap-2 border-b border-[var(--border-color)] mb-6 overflow-x-auto whitespace-nowrap">
             <button 
               className={`btn btn--ghost ${activeTab === 'reservations' ? 'active' : ''}`}
               onClick={() => setActiveTab('reservations')}
@@ -304,10 +304,9 @@ export default function ProviderDashboardPage() {
                   return (
                     <div 
                       key={res.id} 
-                      className="card--info"
-                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-4)', padding: 'var(--space-4) var(--space-6)' }}
+                      className="card--info flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:px-6"
                     >
-                      <div style={{ minWidth: '240px' }}>
+                      <div className="min-w-0 flex-1">
                         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-1)' }}>
                           <span style={{ fontWeight: 700, fontSize: 'var(--text-base)', color: '#fff' }}>{res.guestName}</span>
                           <span className="badge" style={{ fontSize: '10px', background: 'rgba(0, 174, 239, 0.1)', color: 'var(--color-accent)' }}>

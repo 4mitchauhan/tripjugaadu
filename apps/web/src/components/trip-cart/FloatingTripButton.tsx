@@ -59,7 +59,7 @@ export function FloatingTripButton({
   return (
     <aside
       aria-label="Trip Builder Shortcut"
-      className={`fixed bottom-6 right-5 md:bottom-8 md:right-8 z-40 print:hidden ${className}`}
+      className={`fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 sm:right-5 md:bottom-8 md:right-8 z-40 print:hidden ${className}`}
     >
       <button
         type="button"

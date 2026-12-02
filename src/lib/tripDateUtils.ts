@@ -1,4 +1,9 @@
-import { TripCartItem, CityTripGroup, ClashingWarning } from './tripCartTypes';
+import {
+  TripCartItem,
+  CityTripGroup,
+  ClashingWarning,
+  resolveDestinationMeta,
+} from './tripCartTypes';
 
 /**
  * Local YYYY-MM-DD date string (avoids UTC shift in IST and other timezones)
@@ -102,9 +107,9 @@ export function detectCityWarnings(items: TripCartItem[], city: string): Clashin
     });
   }
 
-  // 2. Activity time-clashes on same date and time slot
+  // 2. Activity / experience time-clashes on same date and time slot
   const activitiesWithSlots = items.filter(
-    (it) => it.item.type === 'activity' && it.startDate && it.timeSlot
+    (it) => it.item.type !== 'stay' && it.startDate && it.timeSlot
   );
 
   const slotMap: Record<string, TripCartItem[]> = {};
@@ -126,9 +131,9 @@ export function detectCityWarnings(items: TripCartItem[], city: string): Clashin
     }
   });
 
-  // 3. Check if stay dates cover activities in this city
+  // 3. Check if stay dates cover activities/experiences in this destination
   const stays = items.filter((it) => it.item.type === 'stay' && it.startDate && it.endDate);
-  const activities = items.filter((it) => it.item.type === 'activity' && it.startDate);
+  const activities = items.filter((it) => it.item.type !== 'stay' && it.startDate);
 
   if (stays.length > 0 && activities.length > 0) {
     activities.forEach((act) => {
@@ -152,32 +157,53 @@ export function detectCityWarnings(items: TripCartItem[], city: string): Clashin
 }
 
 /**
- * Group raw cart items into city groups with subtotals, stays/activities separated, and warnings
+ * Group raw cart items dynamically by canonical destinationId (never destination name)
+ * so items from the same destination always consolidate into one section, and removing
+ * the last item removes the destination section automatically.
  */
 export function buildCityGroups(items: TripCartItem[]): CityTripGroup[] {
-  const map: Record<string, TripCartItem[]> = {};
+  const groupsByDestinationId: Record<
+    string,
+    { destinationId: string; destinationName: string; items: TripCartItem[] }
+  > = {};
 
   items.forEach((it) => {
-    const c = it.item.city || 'General Trip';
-    if (!map[c]) map[c] = [];
-    map[c].push(it);
+    const meta = resolveDestinationMeta(
+      it.destinationName || it.item.destinationName || it.item.city,
+      it.destinationId || it.item.destinationId
+    );
+    const destId = meta.destinationId;
+    if (!groupsByDestinationId[destId]) {
+      groupsByDestinationId[destId] = {
+        destinationId: destId,
+        destinationName: meta.destinationName,
+        items: [],
+      };
+    }
+    groupsByDestinationId[destId].items.push(it);
   });
 
-  return Object.entries(map).map(([city, cityItems]) => {
-    const subtotal = cityItems.reduce((acc, it) => acc + (it.calculatedPrice || 0), 0);
-    const stays = cityItems.filter((it) => it.item.type === 'stay');
-    const activities = cityItems.filter((it) => it.item.type !== 'stay');
-    const warnings = detectCityWarnings(cityItems, city);
-    const hasDateWarnings = cityItems.some((it) => !it.startDate || (it.item.type === 'stay' && !it.endDate));
+  return Object.values(groupsByDestinationId).map(
+    ({ destinationId, destinationName, items: cityItems }) => {
+      const subtotal = cityItems.reduce((acc, it) => acc + (it.calculatedPrice || 0), 0);
+      const stays = cityItems.filter((it) => it.item.type === 'stay');
+      const activities = cityItems.filter((it) => it.item.type !== 'stay');
+      const warnings = detectCityWarnings(cityItems, destinationName);
+      const hasDateWarnings = cityItems.some(
+        (it) => !it.startDate || (it.item.type === 'stay' && !it.endDate)
+      );
 
-    return {
-      city,
-      items: cityItems,
-      subtotal,
-      hasDateWarnings,
-      warnings: warnings.map((w) => w.message),
-      stays,
-      activities
-    };
-  });
+      return {
+        destinationId,
+        destinationName,
+        city: destinationName,
+        items: cityItems,
+        subtotal,
+        hasDateWarnings,
+        warnings: warnings.map((w) => w.message),
+        stays,
+        activities,
+      };
+    }
+  );
 }

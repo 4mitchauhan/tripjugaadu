@@ -3,6 +3,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { ADVENTURES, STAYS, EXPERIENCES, DESTINATIONS } from '@/lib/data';
 
+import { isDestinationLevelEntry } from '@/lib/tripCartTypes';
+
 export interface TripItem {
   id: string;
   name: string;
@@ -148,7 +150,20 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       if (savedTripStr) {
         const parsed = JSON.parse(savedTripStr);
         if (parsed && Array.isArray(parsed.days)) {
-          setTrip(parsed);
+          const cleanUnscheduled = Array.isArray(parsed.unscheduledItems)
+            ? parsed.unscheduledItems.filter((it: any) => !isDestinationLevelEntry(it))
+            : [];
+          const cleanDays = parsed.days.map((d: any) => ({
+            ...d,
+            items: Array.isArray(d.items)
+              ? d.items.filter((it: any) => !isDestinationLevelEntry(it))
+              : [],
+          }));
+          setTrip({
+            ...parsed,
+            unscheduledItems: cleanUnscheduled,
+            days: cleanDays,
+          });
         }
       }
       const savedFavsStr = localStorage.getItem(STORAGE_KEY_FAVS);
@@ -231,10 +246,16 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     return sum;
   }, [trip]);
 
-  // Add an experience to the manual trip (goes to unscheduled items first)
+  // Add a bookable inventory item to the manual trip (destinations are never added directly)
   const addToTrip = useCallback((rawItem: any, type: 'adventure' | 'stay' | 'experience' | 'restaurant' = 'adventure') => {
     if (!rawItem || !rawItem.id) {
       return { success: false, message: 'Invalid item selection.' };
+    }
+
+    if (isDestinationLevelEntry(rawItem)) {
+      const msg = 'Explore a destination to select specific adventures, stays, or experiences.';
+      showToast(msg);
+      return { success: false, message: msg };
     }
 
     if (isInTrip(rawItem.id)) {

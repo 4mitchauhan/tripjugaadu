@@ -272,7 +272,7 @@ export default function ProviderListingsPage() {
           </div>
 
           {/* Listings Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 'var(--space-6)' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredListings.map((item) => (
               <div 
                 key={item.id} 
@@ -393,8 +393,8 @@ export default function ProviderListingsPage() {
               padding: 'var(--space-4)'
             }}>
               <div 
-                className="card--info"
-                style={{ maxWidth: '600px', width: '100%', maxHeight: '90vh', overflowY: 'auto', background: 'var(--bg-card)', border: '1px solid var(--color-accent)' }}
+                className="card--info w-full max-w-[min(600px,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto"
+                style={{ background: 'var(--bg-card)', border: '1px solid var(--color-accent)' }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
                   <h2 style={{ fontSize: 'var(--text-xl)', color: '#fff' }}>Add New Marketplace Listing</h2>
@@ -428,7 +428,7 @@ export default function ProviderListingsPage() {
                       />
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: '4px' }}>Category *</label>
                         <select 
@@ -454,7 +454,7 @@ export default function ProviderListingsPage() {
                       </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: '4px' }}>Max Capacity (Pax) *</label>
                         <input 

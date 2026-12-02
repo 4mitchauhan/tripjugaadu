@@ -54,13 +54,13 @@ function TripBuilderContent() {
 
   const [collapsedCities, setCollapsedCities] = useState<Record<string, boolean>>({});
 
-  const toggleCityCollapse = (city: string) => {
-    setCollapsedCities((prev) => ({ ...prev, [city]: !prev[city] }));
+  const toggleCityCollapse = (destId: string) => {
+    setCollapsedCities((prev) => ({ ...prev, [destId]: !prev[destId] }));
   };
 
-  const handleJumpToCity = (city: string) => {
-    setCollapsedCities((prev) => ({ ...prev, [city]: false }));
-    const el = document.getElementById(`city-${city.toLowerCase().replace(/\s+/g, '-')}`);
+  const handleJumpToCity = (destId: string) => {
+    setCollapsedCities((prev) => ({ ...prev, [destId]: false }));
+    const el = document.getElementById(`dest-${destId}`);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -69,7 +69,7 @@ function TripBuilderContent() {
   const handleMoveCity = (index: number, direction: -1 | 1) => {
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= cityGroups.length) return;
-    const ordered = cityGroups.map((g) => g.city);
+    const ordered = cityGroups.map((g) => g.destinationId);
     const temp = ordered[index];
     ordered[index] = ordered[targetIndex];
     ordered[targetIndex] = temp;
@@ -82,7 +82,7 @@ function TripBuilderContent() {
   };
 
   return (
-    <div className="pt-28 pb-28 lg:pb-24 min-h-screen bg-[#010611] text-[#F8FAFC]">
+    <div className="pt-24 sm:pt-28 pb-32 lg:pb-24 min-h-dvh bg-[#010611] text-[#F8FAFC]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
 
         {/* 1. Header */}
@@ -116,19 +116,19 @@ function TripBuilderContent() {
                   <div className="space-y-5">
                     {cityGroups.map((group) => (
                       <section
-                        key={group.city}
-                        aria-label={`${group.city} timeline`}
+                        key={group.destinationId}
+                        aria-label={`${group.destinationName} timeline`}
                         className="rounded-2xl bg-[#071B3A]/45 border border-[var(--border-color)] p-5 sm:p-6 space-y-4"
                       >
                         <div className="flex items-center justify-between pb-3 border-b border-[var(--border-color)]">
                           <div className="flex items-center gap-2.5">
                             <MapPin size={16} className="text-[#38BDF8]" />
                             <h2 className="text-lg font-semibold text-[#F8FAFC] normal-case font-sans">
-                              {group.city}, {getRegionForCity(group.city)}
+                              {group.destinationName}, {getRegionForCity(group.destinationName)}
                             </h2>
                           </div>
                           <span className="text-sm font-semibold text-[#F8FAFC] tabular-nums">
-                            {formatPrice(group.subtotal)}
+                            Subtotal — {formatPrice(group.subtotal)}
                           </span>
                         </div>
 
@@ -179,11 +179,11 @@ function TripBuilderContent() {
                 ) : (
                   cityGroups.map((group, idx) => (
                     <CityTripSection
-                      key={group.city}
+                      key={group.destinationId}
                       group={group}
                       index={idx}
                       totalCities={cityGroups.length}
-                      isCollapsed={Boolean(collapsedCities[group.city])}
+                      isCollapsed={Boolean(collapsedCities[group.destinationId])}
                       onToggleCollapse={toggleCityCollapse}
                       onMoveCity={handleMoveCity}
                       formatPrice={formatPrice}

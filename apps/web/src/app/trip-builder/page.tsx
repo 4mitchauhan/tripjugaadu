@@ -82,7 +82,7 @@ function TripBuilderContent() {
   };
 
   return (
-    <div className="pt-28 pb-28 lg:pb-24 min-h-screen bg-[#010611] text-[#F8FAFC]">
+    <div className="pt-24 sm:pt-28 pb-32 lg:pb-24 min-h-dvh bg-[#010611] text-[#F8FAFC]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
 
         {/* 1. Header */}

@@ -198,7 +198,7 @@
 }
 
 .adventure-scroll .card--poster {
-  min-width: 280px;
+  min-width: min(280px, 78vw);
   max-width: 320px;
   flex-shrink: 0;
   aspect-ratio: 3/4;
@@ -222,7 +222,7 @@
 }
 
 .experience-scroll .card--poster {
-  min-width: 260px;
+  min-width: min(260px, 76vw);
   max-width: 300px;
   flex-shrink: 0;
   aspect-ratio: 3/4;
@@ -825,6 +825,6 @@
 
 .search-results__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: var(--space-4);
 }

@@ -193,8 +193,44 @@ export function AdminDataTable<T extends { id: string }>({
         </div>
       </div>
 
-      {/* Responsive Table */}
-      <div className="overflow-x-auto">
+      {/* Mobile Card List (< 768px) */}
+      <div className="md:hidden divide-y divide-white/10">
+        {pageRows.length === 0 ? (
+          <div className="py-12 px-4 text-center text-sm text-[#94A3B8]">
+            {emptyMessage}
+          </div>
+        ) : (
+          pageRows.map((row) => (
+            <div key={row.id} className="p-4 space-y-3 hover:bg-white/[0.02]">
+              {bulkActions && bulkActions.length > 0 && (
+                <label className="inline-flex items-center gap-2 text-[11px] text-[#94A3B8] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select row ${row.id}`}
+                    checked={selectedIds.includes(row.id)}
+                    onChange={() => toggleOne(row.id)}
+                    className="w-4 h-4 accent-[#00AEEF]"
+                  />
+                  <span>Select record</span>
+                </label>
+              )}
+              <div className="space-y-2.5">
+                {columns.map((col) => (
+                  <div key={col.key} className="flex flex-col gap-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                      {col.label}
+                    </span>
+                    <div className="text-xs text-[#F8FAFC] break-words">{col.render(row)}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Tablet / Laptop / Desktop Table (≥ 768px) */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-white/10 bg-[#041024]/75 text-[10px] font-bold uppercase tracking-[0.1em] text-[#94A3B8]">

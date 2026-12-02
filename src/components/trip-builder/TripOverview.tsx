@@ -42,14 +42,14 @@ export function TripOverview({ cityGroups, items, onJumpToCity }: TripOverviewPr
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-medium text-[#94A3B8] mr-1">Route:</span>
         {cityGroups.map((group, idx) => (
-          <React.Fragment key={group.city}>
+          <React.Fragment key={group.destinationId}>
             <button
               type="button"
-              onClick={() => onJumpToCity?.(group.city)}
+              onClick={() => onJumpToCity?.(group.destinationId)}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.05] hover:bg-white/10 border border-white/10 text-xs font-medium text-[#F8FAFC] transition-colors"
             >
               <MapPin size={12} className="text-[#38BDF8]" />
-              <span>{group.city}</span>
+              <span>{group.destinationName}</span>
               <span className="text-[#94A3B8]">({group.items.length})</span>
             </button>
             {idx < cityGroups.length - 1 && (

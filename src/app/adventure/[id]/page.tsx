@@ -7,6 +7,7 @@ import dynamic from 'next/dynamic';
 import { ADVENTURES } from '@/lib/data';
 import { useTrip, getCanonicalCity } from '@/context/TripContext';
 import { useTripCart } from '@/context/TripCartContext';
+import { resolveDestinationMeta } from '@/lib/tripCartTypes';
 import {
   MapPin,
   Clock,
@@ -37,18 +38,23 @@ export default function AdventureDetailPage() {
   const { addToTrip, isInTrip, toggleFavorite, isFavorite } = useTrip();
   const { addToTrip: addToCart, isInTrip: isInCart } = useTripCart();
 
-  const inTrip = adventure ? isInCart(`adv-${adventure.id}`) || isInTrip(adventure.id) : false;
+  const inTrip = adventure ? isInCart('ADVENTURE', adventure.id) || isInTrip(adventure.id) : false;
   const fav = adventure ? isFavorite(adventure.id) : false;
 
   const handleAddAdventureToTrip = () => {
     if (!adventure) return;
     addToTrip(adventure, 'adventure');
     const numericPrice = parseInt(String(adventure.price).replace(/[^0-9]/g, ''), 10) || 2999;
+    const dest = resolveDestinationMeta(adventure.location || getCanonicalCity(adventure.location));
     addToCart(
       {
         id: `adv-${adventure.id}`,
-        type: 'activity',
-        city: getCanonicalCity(adventure.location),
+        itemId: adventure.id,
+        itemType: 'ADVENTURE',
+        type: 'adventure',
+        destinationId: dest.destinationId,
+        destinationName: dest.destinationName,
+        city: dest.destinationName,
         title: adventure.name,
         image: adventure.image,
         price: numericPrice,
@@ -343,7 +349,7 @@ export default function AdventureDetailPage() {
                       : 'btn--secondary'
                   }`}
                 >
-                  <Backpack size={16} /> {inTrip ? 'In Trip ✓' : '+ Add to Trip Builder'}
+                  <Backpack size={16} /> {inTrip ? 'Added to Trip ✓' : '+ Add to Trip Builder'}
                 </button>
 
                 <p className="text-xs text-[var(--text-muted)] text-center mt-3 flex items-center justify-center gap-1.5">

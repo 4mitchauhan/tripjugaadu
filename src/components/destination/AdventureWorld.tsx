@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Flame, Star, X, MapPin, ArrowRight } from 'lucide-react';
 import { CityAdventure } from '@/lib/destinationProfiles';
 import { AddToTripButton } from '@/components/trip-cart/AddToTripButton';
-import { BookableItem } from '@/lib/tripCartTypes';
+import { BookableItem, resolveDestinationMeta } from '@/lib/tripCartTypes';
 
 interface AdventureWorldProps {
   destinationName: string;
@@ -116,10 +116,16 @@ export default function AdventureWorld({ destinationName, adventures }: Adventur
   // 3 SMALL
   const smallItems = list.slice(3, 6);
 
+  const destMeta = resolveDestinationMeta(destinationName);
+
   const toBookable = (adv: CityAdventure): BookableItem => ({
     id: `adv-${adv.id}`,
-    type: 'activity',
-    city: destinationName,
+    itemId: adv.id,
+    itemType: 'ADVENTURE',
+    type: 'adventure',
+    destinationId: destMeta.destinationId,
+    destinationName: destMeta.destinationName,
+    city: destMeta.destinationName,
     title: adv.name,
     image: adv.image,
     price: adv.pricePerPerson,

@@ -7,7 +7,13 @@ import {
   CityTripGroup,
   CheckoutCustomer,
   TripBookingResult,
-  THREE_CITY_SAMPLE_CATALOG
+  THREE_CITY_SAMPLE_CATALOG,
+  BOOKABLE_ITEM_TYPES,
+  toCanonicalItemType,
+  normalizeBaseItemId,
+  getCartItemKey,
+  resolveDestinationMeta,
+  isDestinationLevelEntry
 } from '@/lib/tripCartTypes';
 import {
   calculateNights,
@@ -60,7 +66,6 @@ interface TripCartContextType {
   ) => { success: boolean; message: string; cartItemId: string };
 
   removeFromTrip: (cartItemId: string) => void;
-  removeByItemId: (itemId: string) => void;
 
   updateDates: (
     cartItemId: string,
@@ -72,9 +77,10 @@ interface TripCartContextType {
   updateGuests: (cartItemId: string, guests: number) => void;
   clearTrip: () => void;
 
-  // Helpers
-  isInTrip: (itemId: string) => boolean;
-  getCartItemFor: (itemId: string) => TripCartItem | undefined;
+  // Helpers (support itemType + itemId or canonical key/id)
+  isInTrip: (itemTypeOrId: string, itemId?: string) => boolean;
+  getCartItemFor: (itemTypeOrId: string, itemId?: string) => TripCartItem | undefined;
+  removeByItemId: (itemTypeOrId: string, itemId?: string) => void;
 
   // City ordering
   cityOrder: string[];
@@ -100,6 +106,38 @@ const STORAGE_KEY = 'tj_trip_builder_cart_v3';
 const COUPON_STORAGE_KEY = 'tj_trip_builder_coupon_v1';
 
 const TripCartContext = createContext<TripCartContextType | undefined>(undefined);
+
+function normalizeCartItemRecord(raw: any): TripCartItem | null {
+  if (!raw || !raw.item || isDestinationLevelEntry(raw.item)) {
+    return null;
+  }
+  const canonicalType = toCanonicalItemType(raw.itemType || raw.item.itemType || raw.item.type);
+  const rawItemId = String(raw.itemId || raw.item.itemId || normalizeBaseItemId(raw.item.id, canonicalType));
+  const itemKey = getCartItemKey(canonicalType, rawItemId);
+  const dest = resolveDestinationMeta(
+    raw.destinationName || raw.item.destinationName || raw.item.city,
+    raw.destinationId || raw.item.destinationId
+  );
+
+  const normalizedBookable: BookableItem = {
+    ...raw.item,
+    itemType: canonicalType,
+    itemId: rawItemId,
+    destinationId: dest.destinationId,
+    destinationName: dest.destinationName,
+    city: dest.destinationName,
+  };
+
+  return {
+    ...raw,
+    itemKey,
+    itemType: canonicalType,
+    itemId: rawItemId,
+    destinationId: dest.destinationId,
+    destinationName: dest.destinationName,
+    item: normalizedBookable,
+  };
+}
 
 export function TripCartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<TripCartItem[]>([]);
@@ -137,14 +175,17 @@ export function TripCartProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, []);
 
-  // 1. Restore from localStorage on mount (clean empty state when nothing is saved)
+  // 1. Restore from localStorage on mount (sanitize & migrate legacy city entries)
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          setItems(parsed);
+          const normalized = parsed
+            .map(normalizeCartItemRecord)
+            .filter((it): it is TripCartItem => it !== null);
+          setItems(normalized);
         }
       }
       const savedCoupon = localStorage.getItem(COUPON_STORAGE_KEY);
@@ -185,12 +226,18 @@ export function TripCartProvider({ children }: { children: React.ReactNode }) {
   // 3. Computed Totals & City Groups
   const rawCityGroups = useMemo(() => buildCityGroups(items), [items]);
 
-  // Apply custom city ordering if set, otherwise natural discovery order
+  // Apply custom destination ordering if set, otherwise natural discovery order
   const cityGroups = useMemo(() => {
     if (cityOrder.length === 0) return rawCityGroups;
     return [...rawCityGroups].sort((a, b) => {
-      const idxA = cityOrder.indexOf(a.city);
-      const idxB = cityOrder.indexOf(b.city);
+      const idxA =
+        cityOrder.indexOf(a.destinationId) !== -1
+          ? cityOrder.indexOf(a.destinationId)
+          : cityOrder.indexOf(a.city);
+      const idxB =
+        cityOrder.indexOf(b.destinationId) !== -1
+          ? cityOrder.indexOf(b.destinationId)
+          : cityOrder.indexOf(b.city);
       if (idxA === -1 && idxB === -1) return 0;
       if (idxA === -1) return 1;
       if (idxB === -1) return -1;
@@ -226,22 +273,45 @@ export function TripCartProvider({ children }: { children: React.ReactNode }) {
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
   const toggleDrawer = useCallback(() => setIsDrawerOpen((prev) => !prev), []);
 
-  // 5. Query helpers
-  const isInTrip = useCallback(
-    (itemId: string) => {
-      return items.some((it) => it.item.id.toLowerCase() === itemId.toLowerCase());
+  // 5. Query helpers (support both isInTrip(itemType, itemId) and legacy isInTrip(itemId))
+  const matchesCartItem = useCallback(
+    (it: TripCartItem, itemTypeOrId: string, maybeItemId?: string) => {
+      if (maybeItemId !== undefined) {
+        const targetKey = getCartItemKey(itemTypeOrId, maybeItemId);
+        const targetBase = normalizeBaseItemId(maybeItemId, itemTypeOrId);
+        return (
+          it.itemKey === targetKey ||
+          (toCanonicalItemType(it.itemType || it.item.type) === toCanonicalItemType(itemTypeOrId) &&
+            (it.itemId === targetBase || it.item.id.toLowerCase() === maybeItemId.toLowerCase()))
+        );
+      }
+      const rawLower = String(itemTypeOrId || '').trim().toLowerCase();
+      if (!rawLower) return false;
+      const targetKey = getCartItemKey(rawLower);
+      return (
+        it.item.id.toLowerCase() === rawLower ||
+        it.itemId === rawLower ||
+        it.itemKey === targetKey
+      );
     },
-    [items]
+    []
+  );
+
+  const isInTrip = useCallback(
+    (itemTypeOrId: string, itemId?: string) => {
+      return items.some((it) => matchesCartItem(it, itemTypeOrId, itemId));
+    },
+    [items, matchesCartItem]
   );
 
   const getCartItemFor = useCallback(
-    (itemId: string) => {
-      return items.find((it) => it.item.id.toLowerCase() === itemId.toLowerCase());
+    (itemTypeOrId: string, itemId?: string) => {
+      return items.find((it) => matchesCartItem(it, itemTypeOrId, itemId));
     },
-    [items]
+    [items, matchesCartItem]
   );
 
-  // 6. Add to trip
+  // 6. Add to trip (bookable inventory only; destinations never enter cart)
   const addToTrip = useCallback(
     (
       bookable: BookableItem,
@@ -252,6 +322,29 @@ export function TripCartProvider({ children }: { children: React.ReactNode }) {
         timeSlot?: string;
       }
     ) => {
+      if (!bookable || isDestinationLevelEntry(bookable) || !BOOKABLE_ITEM_TYPES.has(bookable.type)) {
+        const msg = 'Explore a destination to select a specific adventure, stay, or experience.';
+        showToast(msg);
+        return { success: false, message: msg, cartItemId: '' };
+      }
+
+      const canonicalType = toCanonicalItemType(bookable.itemType || bookable.type);
+      const rawItemId = String(bookable.itemId || normalizeBaseItemId(bookable.id, canonicalType));
+      const itemKey = getCartItemKey(canonicalType, rawItemId);
+      const dest = resolveDestinationMeta(
+        bookable.destinationName || bookable.city,
+        bookable.destinationId
+      );
+
+      const enrichedBookable: BookableItem = {
+        ...bookable,
+        itemType: canonicalType,
+        itemId: rawItemId,
+        destinationId: dest.destinationId,
+        destinationName: dest.destinationName,
+        city: dest.destinationName,
+      };
+
       const guests = options?.guests || 2;
       const startDate = options?.startDate;
       const endDate = options?.endDate;
@@ -264,22 +357,27 @@ export function TripCartProvider({ children }: { children: React.ReactNode }) {
 
       const calculatedPrice = calculateItemPrice(bookable.price, bookable.priceUnit, guests, nights);
 
-      // Check if already added for exact same dates
+      // Check if this specific bookable item is already added (for same dates)
       const existing = items.find((it) => {
-        if (it.item.id !== bookable.id) return false;
+        if (it.itemKey !== itemKey && it.item.id !== enrichedBookable.id) return false;
         if (startDate && it.startDate !== startDate) return false;
         return true;
       });
 
       if (existing) {
-        showToast(`"${bookable.title}" is already in your trip!`);
+        showToast(`"${enrichedBookable.title}" is already in your trip!`);
         return { success: false, message: 'Already in your trip', cartItemId: existing.cartItemId };
       }
 
-      const cartItemId = `${bookable.id}_${Date.now()}`;
+      const cartItemId = `${canonicalType.toLowerCase()}-${rawItemId}_${Date.now()}`;
       const newItem: TripCartItem = {
         cartItemId,
-        item: bookable,
+        itemKey,
+        itemType: canonicalType,
+        itemId: rawItemId,
+        destinationId: dest.destinationId,
+        destinationName: dest.destinationName,
+        item: enrichedBookable,
         startDate,
         endDate,
         timeSlot,
@@ -290,11 +388,11 @@ export function TripCartProvider({ children }: { children: React.ReactNode }) {
       };
 
       setItems((prev) => [...prev, newItem]);
-      showToast(`Added "${bookable.title}" to ${bookable.city}!`);
+      showToast(`Added "${enrichedBookable.title}" under ${dest.destinationName}!`);
 
       return {
         success: true,
-        message: `Added to ${bookable.city}`,
+        message: `Added under ${dest.destinationName}`,
         cartItemId
       };
     },
@@ -316,16 +414,16 @@ export function TripCartProvider({ children }: { children: React.ReactNode }) {
   );
 
   const removeByItemId = useCallback(
-    (itemId: string) => {
+    (itemTypeOrId: string, itemId?: string) => {
       setItems((prev) => {
-        const target = prev.find((it) => it.item.id.toLowerCase() === itemId.toLowerCase());
+        const target = prev.find((it) => matchesCartItem(it, itemTypeOrId, itemId));
         if (target) {
           showToast(`Removed "${target.item.title}" from trip.`);
         }
-        return prev.filter((it) => it.item.id.toLowerCase() !== itemId.toLowerCase());
+        return prev.filter((it) => !matchesCartItem(it, itemTypeOrId, itemId));
       });
     },
-    [showToast]
+    [matchesCartItem, showToast]
   );
 
   // 8. Update dates and guests
@@ -400,8 +498,8 @@ export function TripCartProvider({ children }: { children: React.ReactNode }) {
       const earliestB = b.items.find((i) => i.startDate)?.startDate || '9999-99-99';
       return earliestA.localeCompare(earliestB);
     });
-    setCityOrder(sorted.map((g) => g.city));
-    showToast('Sorted cities by chronological travel date.');
+    setCityOrder(sorted.map((g) => g.destinationId));
+    showToast('Sorted destinations by chronological travel date.');
   }, [rawCityGroups, showToast]);
 
   // 10. Generate & import shareable link
@@ -410,6 +508,10 @@ export function TripCartProvider({ children }: { children: React.ReactNode }) {
     try {
       const payload = items.map((it) => ({
         id: it.item.id,
+        iid: it.itemId,
+        itp: it.itemType,
+        di: it.destinationId,
+        dn: it.destinationName,
         ti: it.item.title,
         ty: it.item.type,
         ci: it.item.city,
@@ -438,11 +540,18 @@ export function TripCartProvider({ children }: { children: React.ReactNode }) {
         setItems((prev) => {
           const next = [...prev];
           decoded.forEach((entry: any) => {
+            if (!entry || isDestinationLevelEntry({ id: entry.id, itemId: entry.iid, type: entry.ty, itemType: entry.itp })) {
+              return;
+            }
             const catalogMatch = THREE_CITY_SAMPLE_CATALOG.find((c) => c.id === entry.id);
-            const bookable: BookableItem = catalogMatch || {
+            const rawBookable: BookableItem = catalogMatch || {
               id: entry.id || `shared-${Date.now()}-${Math.random()}`,
+              itemId: entry.iid,
+              itemType: entry.itp,
               type: entry.ty || 'activity',
-              city: entry.ci || 'India',
+              destinationId: entry.di,
+              destinationName: entry.dn || entry.ci || 'India',
+              city: entry.dn || entry.ci || 'India',
               title: entry.ti || 'Shared Trip Experience',
               image:
                 entry.im ||
@@ -451,27 +560,46 @@ export function TripCartProvider({ children }: { children: React.ReactNode }) {
               priceUnit: entry.pu || 'per person',
               maxGuests: 8
             };
+            const dest = resolveDestinationMeta(
+              rawBookable.destinationName || rawBookable.city,
+              rawBookable.destinationId
+            );
+            const canonicalType = toCanonicalItemType(rawBookable.itemType || rawBookable.type);
+            const rawItemId = String(rawBookable.itemId || normalizeBaseItemId(rawBookable.id, canonicalType));
+            const itemKey = getCartItemKey(canonicalType, rawItemId);
 
             const exists = next.some(
-              (it) => it.item.id === bookable.id && it.startDate === entry.s
+              (it) => (it.itemKey === itemKey || it.item.id === rawBookable.id) && it.startDate === entry.s
             );
             if (!exists) {
               const nights =
-                bookable.type === 'stay' && entry.s && entry.e
+                rawBookable.type === 'stay' && entry.s && entry.e
                   ? calculateNights(entry.s, entry.e)
                   : 1;
               const guests = Math.max(1, Number(entry.g) || 2);
               next.push({
-                cartItemId: `${bookable.id}_${Date.now()}_${addedCount}`,
-                item: bookable,
+                cartItemId: `${rawBookable.id}_${Date.now()}_${addedCount}`,
+                itemKey,
+                itemType: canonicalType,
+                itemId: rawItemId,
+                destinationId: dest.destinationId,
+                destinationName: dest.destinationName,
+                item: {
+                  ...rawBookable,
+                  itemType: canonicalType,
+                  itemId: rawItemId,
+                  destinationId: dest.destinationId,
+                  destinationName: dest.destinationName,
+                  city: dest.destinationName,
+                },
                 startDate: entry.s,
                 endDate: entry.e,
                 timeSlot: entry.t,
                 guests,
                 nights,
                 calculatedPrice: calculateItemPrice(
-                  bookable.price,
-                  bookable.priceUnit,
+                  rawBookable.price,
+                  rawBookable.priceUnit,
                   guests,
                   nights
                 ),

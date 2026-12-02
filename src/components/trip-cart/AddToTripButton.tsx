@@ -24,7 +24,9 @@ export function AddToTripButton({
   const [isHovered, setIsHovered] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
 
-  const inTrip = isInTrip(item.id);
+  const itemType = item.itemType || item.type;
+  const itemKeyId = item.itemId || item.id;
+  const inTrip = isInTrip(itemType, itemKeyId);
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -35,7 +37,7 @@ export function AddToTripButton({
 
     if (inTrip) {
       if (showRemoveToggle) {
-        removeByItemId(item.id);
+        removeByItemId(itemType, itemKeyId);
       } else {
         openDrawer();
       }
@@ -103,7 +105,7 @@ export function AddToTripButton({
         ) : (
           <>
             <Check size={13} strokeWidth={3} className="text-emerald-400" />
-            <span>In Trip</span>
+            <span>Added to Trip</span>
           </>
         )
       ) : (

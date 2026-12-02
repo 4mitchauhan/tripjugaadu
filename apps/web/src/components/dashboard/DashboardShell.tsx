@@ -96,7 +96,7 @@ export function DashboardShell({ title, subtitle, children }: DashboardShellProp
   };
 
   return (
-    <div className="pt-20 pb-24 lg:pb-12 min-h-screen bg-[#010611]">
+    <div className="pt-20 pb-24 lg:pb-12 min-h-dvh bg-[#010611]">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start pt-4">
           {/* Desktop Command Sidebar */}
@@ -234,7 +234,7 @@ export function DashboardShell({ title, subtitle, children }: DashboardShellProp
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile dashboard navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#010611]/95 backdrop-blur-md border-t border-white/12 px-2 py-1.5"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#010611]/95 backdrop-blur-md border-t border-white/12 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
       >
         <div className="grid grid-cols-5 gap-1">
           {[
@@ -252,7 +252,7 @@ export function DashboardShell({ title, subtitle, children }: DashboardShellProp
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-colors ${
+                className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-[10px] font-semibold transition-colors ${
                   active ? 'text-[#38BDF8] bg-[#00AEEF]/10' : 'text-[#94A3B8]'
                 }`}
               >

@@ -103,12 +103,12 @@ export function AdminSlideOver({
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
       <div
-        className="w-full max-w-2xl bg-[#041024] border-l border-white/15 h-full flex flex-col shadow-2xl"
+        className="w-full max-w-full sm:max-w-2xl bg-[#041024] border-l border-white/15 h-dvh flex flex-col shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <div className="px-6 py-4 border-b border-white/10 flex items-start justify-between gap-4 shrink-0 bg-[#071B3A]/60">
+        <div className="px-4 sm:px-6 py-4 border-b border-white/10 flex items-start justify-between gap-4 shrink-0 bg-[#071B3A]/60">
           <div>
             <h2
               style={{ fontFamily: 'var(--font-body)' }}
@@ -122,13 +122,13 @@ export function AdminSlideOver({
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="p-2 rounded-xl border border-white/10 hover:border-white/30 text-[#CBD5E1] hover:text-white"
+            className="p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border border-white/10 hover:border-white/30 text-[#CBD5E1] hover:text-white shrink-0"
           >
             <X size={16} />
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto flex-1 space-y-5">{children}</div>
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">{children}</div>
       </div>
     </div>
   );
@@ -157,7 +157,7 @@ export function AdminConfirmDialog({
       <div
         role="alertdialog"
         aria-modal="true"
-        className="w-full max-w-md rounded-2xl border border-white/15 bg-[#041024] p-6 space-y-4 shadow-2xl"
+        className="w-full max-w-[min(28rem,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto rounded-2xl border border-white/15 bg-[#041024] p-5 sm:p-6 space-y-4 shadow-2xl"
       >
         <h3
           style={{ fontFamily: 'var(--font-body)' }}

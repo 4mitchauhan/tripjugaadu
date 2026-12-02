@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { EXPERIENCES } from '@/lib/data';
 import { useTrip, getCanonicalCity } from '@/context/TripContext';
 import { useTripCart } from '@/context/TripCartContext';
+import { resolveDestinationMeta } from '@/lib/tripCartTypes';
 import { MapPin, Clock, Compass, Users, ArrowRight, Backpack, Heart } from 'lucide-react';
 
 export default function ExperienceDetailPage() {
@@ -16,16 +17,21 @@ export default function ExperienceDetailPage() {
   const { addToTrip, isInTrip, toggleFavorite, isFavorite } = useTrip();
   const { addToTrip: addToCart, isInTrip: isInCart } = useTripCart();
 
-  const inTrip = experience ? isInCart(`exp-${experience.id}`) || isInTrip(experience.id) : false;
+  const inTrip = experience ? isInCart('EXPERIENCE', experience.id) || isInTrip(experience.id) : false;
   const fav = experience ? isFavorite(experience.id) : false;
 
   const handleAddExpToTrip = () => {
     if (!experience) return;
     addToTrip(experience, 'experience');
+    const dest = resolveDestinationMeta(experience.location || getCanonicalCity(experience.location));
     addToCart({
       id: `exp-${experience.id}`,
-      type: 'activity',
-      city: getCanonicalCity(experience.location),
+      itemId: experience.id,
+      itemType: 'EXPERIENCE',
+      type: 'experience',
+      destinationId: dest.destinationId,
+      destinationName: dest.destinationName,
+      city: dest.destinationName,
       title: experience.name,
       image: experience.image,
       price: 1999,
@@ -94,7 +100,7 @@ export default function ExperienceDetailPage() {
                   : 'btn--secondary'
               }`}
             >
-              <Backpack size={16} /> {inTrip ? 'In Trip ✓' : '+ Add to Trip'}
+              <Backpack size={16} /> {inTrip ? 'Added to Trip ✓' : '+ Add to Trip'}
             </button>
             <button
               type="button"

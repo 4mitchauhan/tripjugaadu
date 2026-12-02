@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { DESTINATIONS, ADVENTURES, STAYS, EXPERIENCES } from '@/lib/data';
-import { Search, Star, ArrowRight, RotateCcw } from 'lucide-react';
+import { Search, Star, ArrowRight, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 
 function SearchPageContent() {
   const searchParams = useSearchParams();
@@ -20,6 +20,21 @@ function SearchPageContent() {
   const [selectedDifficulty, setSelectedDifficulty] = useState<string[]>([]);
   const [minRating, setMinRating] = useState<number>(0);
   const [sortBy, setSortBy] = useState<string>('relevant');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && mobileFiltersOpen) setMobileFiltersOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileFiltersOpen]);
+
+  const activeFiltersCount =
+    (category !== 'All' ? 1 : 0) +
+    (maxPrice < 50000 ? 1 : 0) +
+    selectedDifficulty.length +
+    (minRating > 0 ? 1 : 0);
 
   useEffect(() => {
     if (queryQ) setSearchTerm(queryQ);
@@ -143,15 +158,92 @@ function SearchPageContent() {
     setSortBy('relevant');
   };
 
+  const filterControls = (
+    <>
+      {/* Category Filter */}
+      <div className="filter-group">
+        <h4 className="filter-group__title">Category</h4>
+        {['All', 'Adventures', 'Destinations', 'Stays', 'Experiences'].map((cat) => (
+          <label key={cat} className="filter-option cursor-pointer min-h-[40px]">
+            <input
+              type="radio"
+              name="category"
+              checked={category === cat}
+              onChange={() => setCategory(cat)}
+            />
+            <span>{cat}</span>
+          </label>
+        ))}
+      </div>
+
+      {/* Price Range */}
+      <div className="filter-group">
+        <h4 className="filter-group__title">Max Price (₹{maxPrice.toLocaleString()})</h4>
+        <div className="py-2">
+          <input
+            type="range"
+            min="1000"
+            max="50000"
+            step="1000"
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(Number(e.target.value))}
+            className="w-full accent-[var(--color-accent)]"
+          />
+          <div className="flex justify-between text-xs text-[var(--text-muted)] mt-1">
+            <span>₹1,000</span>
+            <span>₹50,000</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Difficulty */}
+      <div className="filter-group">
+        <h4 className="filter-group__title">Adventure Difficulty</h4>
+        {['Easy', 'Moderate', 'Hard', 'Extreme'].map((diff) => (
+          <label key={diff} className="filter-option cursor-pointer min-h-[40px]">
+            <input
+              type="checkbox"
+              checked={selectedDifficulty.includes(diff)}
+              onChange={() => {
+                setSelectedDifficulty(prev =>
+                  prev.includes(diff) ? prev.filter(d => d !== diff) : [...prev, diff]
+                );
+              }}
+            />
+            <span>{diff}</span>
+          </label>
+        ))}
+      </div>
+
+      {/* Rating */}
+      <div className="filter-group">
+        <h4 className="filter-group__title">Minimum Rating</h4>
+        {[4.5, 4.0, 3.5].map((r) => (
+          <label key={r} className="filter-option cursor-pointer min-h-[40px]">
+            <input
+              type="radio"
+              name="rating"
+              checked={minRating === r}
+              onChange={() => setMinRating(minRating === r ? 0 : r)}
+            />
+            <span className="flex items-center gap-1">
+              <Star size={13} className="fill-amber-400 text-amber-400 inline" /> {r}+ Stars
+            </span>
+          </label>
+        ))}
+      </div>
+    </>
+  );
+
   return (
     <div className="pt-24 pb-20">
       <div className="container">
         {/* Search Header Bar */}
-        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl p-4 md:p-5 flex items-center gap-4 mb-8 flex-wrap">
+        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl p-4 md:p-5 flex items-center gap-3 md:gap-4 mb-6 md:mb-8 flex-wrap">
           <Search size={20} strokeWidth={1.8} className="text-[var(--color-accent)] shrink-0" />
           <input
             type="text"
-            className="bg-transparent border-none text-white font-medium focus:outline-none flex-1 min-w-[150px]"
+            className="bg-transparent border-none text-white font-medium focus:outline-none flex-1 min-w-[140px]"
             placeholder="Search destination, stay, adventure..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -161,93 +253,97 @@ function SearchPageContent() {
           <span className="text-[var(--text-muted)] hidden sm:inline">·</span>
           <span className="label hidden sm:inline">{searchParams?.get('travelers') ? `${searchParams.get('travelers')} Travelers` : '02 Travelers'}</span>
           <button
+            type="button"
             onClick={handleResetFilters}
-            className="label label--accent cursor-pointer hover:underline inline-flex items-center gap-1"
+            className="label label--accent cursor-pointer hover:underline inline-flex items-center gap-1 min-h-[36px]"
           >
             <RotateCcw size={12} /> Reset Filters
           </button>
         </div>
 
-        <div className="search-results">
-          {/* Filters Sidebar */}
-          <aside className="search-filters">
-            {/* Category Filter */}
-            <div className="filter-group">
-              <h4 className="filter-group__title">Category</h4>
-              {['All', 'Adventures', 'Destinations', 'Stays', 'Experiences'].map((cat) => (
-                <label key={cat} className="filter-option cursor-pointer">
-                  <input
-                    type="radio"
-                    name="category"
-                    checked={category === cat}
-                    onChange={() => setCategory(cat)}
-                  />
-                  <span>{cat}</span>
-                </label>
-              ))}
-            </div>
+        {/* Mobile / Tablet Quick Action Bar */}
+        <div className="flex lg:hidden items-center justify-between gap-3 mb-5">
+          <button
+            type="button"
+            aria-label="Open search filters"
+            aria-expanded={mobileFiltersOpen}
+            aria-controls="mobile-search-filters-dialog"
+            onClick={() => setMobileFiltersOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-bold uppercase tracking-wider text-white"
+          >
+            <SlidersHorizontal size={14} className="text-[var(--color-accent)]" />
+            <span>Filters</span>
+            {activeFiltersCount > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-[var(--color-accent)] text-[#010611] text-[10px] font-black">
+                {activeFiltersCount}
+              </span>
+            )}
+          </button>
 
-            {/* Price Range */}
-            <div className="filter-group">
-              <h4 className="filter-group__title">Max Price (₹{maxPrice.toLocaleString()})</h4>
-              <div className="py-2">
-                <input
-                  type="range"
-                  min="1000"
-                  max="50000"
-                  step="1000"
-                  value={maxPrice}
-                  onChange={(e) => setMaxPrice(Number(e.target.value))}
-                  className="w-full accent-[var(--color-accent)]"
-                />
-                <div className="flex justify-between text-xs text-[var(--text-muted)] mt-1">
-                  <span>₹1,000</span>
-                  <span>₹50,000</span>
+          <select
+            aria-label="Sort results"
+            className="bg-[var(--bg-card)] border border-[var(--border-color)] text-white px-3 py-2.5 min-h-[44px] rounded-xl text-xs focus:outline-none"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+          >
+            <option value="relevant">Most Relevant</option>
+            <option value="priceAsc">Price: Low to High</option>
+            <option value="priceDesc">Price: High to Low</option>
+            <option value="rating">Highest Rated</option>
+          </select>
+        </div>
+
+        <div className="search-results">
+          {/* Desktop Sticky Filters Sidebar */}
+          <aside className="search-filters hidden lg:block">
+            {filterControls}
+          </aside>
+
+          {/* Mobile / Tablet Slide-Up Filter Sheet */}
+          {mobileFiltersOpen && (
+            <div className="fixed inset-0 z-50 lg:hidden flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+              <div
+                id="mobile-search-filters-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Search filters"
+                className="w-full sm:max-w-md max-h-[85dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#041024] border border-white/15 shadow-2xl overflow-hidden"
+              >
+                <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+                  <span className="text-sm font-bold uppercase tracking-wider text-white">Filter Results</span>
+                  <button
+                    type="button"
+                    aria-label="Close filters"
+                    onClick={() => setMobileFiltersOpen(false)}
+                    className="p-2 rounded-xl border border-white/15 text-white min-w-[40px] min-h-[40px] flex items-center justify-center"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="p-5 overflow-y-auto flex-1">{filterControls}</div>
+                <div className="px-5 py-4 border-t border-white/10 flex items-center gap-3 bg-[#020917] pb-[max(1rem,env(safe-area-inset-bottom))]">
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="px-4 py-3 rounded-xl border border-white/15 text-xs font-semibold text-white min-h-[44px]"
+                  >
+                    Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileFiltersOpen(false)}
+                    className="flex-1 px-4 py-3 rounded-xl bg-[#00AEEF] text-[#010611] text-xs font-bold uppercase tracking-wider min-h-[44px]"
+                  >
+                    Show {sorted.length} Results
+                  </button>
                 </div>
               </div>
             </div>
-
-            {/* Difficulty */}
-            <div className="filter-group">
-              <h4 className="filter-group__title">Adventure Difficulty</h4>
-              {['Easy', 'Moderate', 'Hard', 'Extreme'].map((diff) => (
-                <label key={diff} className="filter-option cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={selectedDifficulty.includes(diff)}
-                    onChange={() => {
-                      setSelectedDifficulty(prev =>
-                        prev.includes(diff) ? prev.filter(d => d !== diff) : [...prev, diff]
-                      );
-                    }}
-                  />
-                  <span>{diff}</span>
-                </label>
-              ))}
-            </div>
-
-            {/* Rating */}
-            <div className="filter-group">
-              <h4 className="filter-group__title">Minimum Rating</h4>
-              {[4.5, 4.0, 3.5].map((r) => (
-                <label key={r} className="filter-option cursor-pointer">
-                  <input
-                    type="radio"
-                    name="rating"
-                    checked={minRating === r}
-                    onChange={() => setMinRating(minRating === r ? 0 : r)}
-                  />
-                  <span className="flex items-center gap-1">
-                    <Star size={13} className="fill-amber-400 text-amber-400 inline" /> {r}+ Stars
-                  </span>
-                </label>
-              ))}
-            </div>
-          </aside>
+          )}
 
           {/* Results Grid */}
           <div className="search-results__main">
-            <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
+            <div className="hidden lg:flex justify-between items-center mb-6 flex-wrap gap-4">
               <p className="text-sm text-[var(--text-secondary)]">
                 Showing <strong className="text-white">{sorted.length}</strong> verified expeditions & stays
               </p>
@@ -262,6 +358,9 @@ function SearchPageContent() {
                 <option value="rating">Highest Rated</option>
               </select>
             </div>
+            <p className="lg:hidden text-xs text-[var(--text-secondary)] mb-4">
+              Showing <strong className="text-white">{sorted.length}</strong> verified expeditions & stays
+            </p>
 
             {sorted.length === 0 ? (
               <div className="p-12 text-center rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)]">

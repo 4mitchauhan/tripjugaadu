@@ -228,8 +228,8 @@ export default function StayDetailPage() {
         </div>
 
         {/* Gallery */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-3xl overflow-hidden mb-12 border border-white/10 shadow-2xl">
-          <div className="md:col-span-2 h-[340px] md:h-[440px] relative overflow-hidden group">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 rounded-3xl overflow-hidden mb-8 sm:mb-12 border border-white/10 shadow-2xl">
+          <div className="md:col-span-2 h-[240px] sm:h-[340px] md:h-[440px] relative overflow-hidden group">
             <img
               src={stay.image}
               alt={stay.name}
@@ -237,7 +237,7 @@ export default function StayDetailPage() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
           </div>
-          <div className="grid grid-rows-2 gap-4 h-[340px] md:h-[440px]">
+          <div className="grid grid-cols-2 md:grid-cols-1 md:grid-rows-2 gap-3 sm:gap-4 h-[145px] sm:h-[180px] md:h-[440px]">
             <div className="relative overflow-hidden group">
               <img
                 src="https://images.unsplash.com/photo-1590490360182-c33d57733427?w=800&q=80"
@@ -262,7 +262,7 @@ export default function StayDetailPage() {
           <div className="lg:col-span-8 space-y-8">
             
             {/* Overview */}
-            <div className="p-8 rounded-3xl bg-[#07132b] border border-white/10 shadow-xl">
+            <div className="p-5 sm:p-8 rounded-3xl bg-[#07132b] border border-white/10 shadow-xl">
               <div className="flex items-center gap-2 mb-3">
                 <Sparkles size={16} className="text-cyan-400" />
                 <span className="text-xs font-bold uppercase tracking-wider text-cyan-400">
@@ -282,11 +282,11 @@ export default function StayDetailPage() {
             </div>
 
             {/* Included Amenities */}
-            <div className="p-8 rounded-3xl bg-[#07132b] border border-white/10 shadow-xl">
+            <div className="p-5 sm:p-8 rounded-3xl bg-[#07132b] border border-white/10 shadow-xl">
               <h2 className="text-lg font-bold uppercase tracking-wider text-white mb-4 flex items-center gap-2">
                 <span>Verified Property Amenities</span>
               </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 gap-3">
                 {stay.amenities.map((amenity, idx) => (
                   <div
                     key={idx}

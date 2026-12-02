@@ -4,7 +4,7 @@ import React, { useRef, useState } from 'react';
 import { MapPin, Star, ArrowRight, Compass, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { NearbyPlace } from '@/lib/destinationProfiles';
 import { AddToTripButton } from '@/components/trip-cart/AddToTripButton';
-import { BookableItem } from '@/lib/tripCartTypes';
+import { BookableItem, resolveDestinationMeta } from '@/lib/tripCartTypes';
 
 interface MustVisitGalleryProps {
   destinationName: string;
@@ -17,11 +17,16 @@ export default function MustVisitGallery({ destinationName, places }: MustVisitG
   const scrollRail = (direction: 'left' | 'right') => railRef.current?.scrollBy({ left: direction === 'left' ? -340 : 340, behavior: 'smooth' });
 
   const displayPlaces = places.length > 0 ? places : [];
+  const destMeta = resolveDestinationMeta(destinationName);
 
   const getBookable = (place: NearbyPlace): BookableItem => ({
-    id: `place-${place.id}`,
-    type: 'activity',
-    city: destinationName,
+    id: `landmark-${place.id}`,
+    itemId: `landmark-${place.id}`,
+    itemType: 'EXPERIENCE',
+    type: 'experience',
+    destinationId: destMeta.destinationId,
+    destinationName: destMeta.destinationName,
+    city: destMeta.destinationName,
     title: place.name,
     image: place.image,
     price: place.numericPrice || 250,

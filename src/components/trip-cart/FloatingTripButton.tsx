@@ -13,7 +13,7 @@ export function FloatingTripButton({
   variant = 'floating',
   className = ''
 }: FloatingTripButtonProps) {
-  const { itemCount, grandTotal, openDrawer, isDrawerOpen } = useTripCart();
+  const { itemCount, cityGroups, grandTotal, openDrawer, isDrawerOpen } = useTripCart();
   const [bump, setBump] = useState(false);
 
   // Trigger bounce animation when item count updates
@@ -30,7 +30,7 @@ export function FloatingTripButton({
       <button
         type="button"
         onClick={openDrawer}
-        aria-label={`Open Trip Builder, ${itemCount} items`}
+        aria-label={`Open Trip Cart, ${itemCount} items across ${cityGroups.length} destinations`}
         className={`relative inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-300 border ${
           itemCount > 0
             ? 'bg-cyan-500/10 border-cyan-400/40 text-cyan-300 hover:bg-cyan-500 hover:text-black hover:border-cyan-400'
@@ -38,7 +38,7 @@ export function FloatingTripButton({
         } ${className}`}
       >
         <ShoppingBag size={15} className={bump ? 'scale-125 transition-transform' : 'transition-transform'} />
-        <span>My Trip</span>
+        <span>Trip Cart</span>
         {itemCount > 0 && (
           <span
             className={`min-w-5 h-5 px-1 rounded-full bg-cyan-400 text-black text-[10px] font-black flex items-center justify-center transition-transform ${
@@ -58,13 +58,13 @@ export function FloatingTripButton({
 
   return (
     <aside
-      aria-label="Trip Builder Shortcut"
-      className={`fixed bottom-6 right-5 md:bottom-8 md:right-8 z-40 print:hidden ${className}`}
+      aria-label="Trip Cart Shortcut"
+      className={`fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 sm:right-5 md:bottom-8 md:right-8 z-40 print:hidden ${className}`}
     >
       <button
         type="button"
         onClick={openDrawer}
-        aria-label={`Open Trip Builder: ${itemCount} items selected`}
+        aria-label={`Open Trip Cart: ${itemCount} items across ${cityGroups.length} destinations`}
         className={`group relative flex items-center gap-3 px-4 py-3 rounded-full shadow-2xl backdrop-blur-xl border transition-all duration-300 ${
           itemCount > 0
             ? 'bg-gradient-to-r from-[#07132B]/95 to-[#0b2447]/95 border-cyan-400/40 text-white shadow-cyan-500/20 hover:scale-105 hover:border-cyan-300'
@@ -104,7 +104,8 @@ export function FloatingTripButton({
             </span>
             {itemCount > 0 && (
               <span className="text-[10px] text-cyan-300 font-medium">
-                ({itemCount} {itemCount === 1 ? 'item' : 'items'})
+                ({itemCount} {itemCount === 1 ? 'item' : 'items'} · {cityGroups.length}{' '}
+                {cityGroups.length === 1 ? 'dest' : 'dests'})
               </span>
             )}
           </div>

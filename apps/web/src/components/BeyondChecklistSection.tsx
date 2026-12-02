@@ -204,7 +204,7 @@ export default function BeyondChecklistSection() {
             return (
               <div
                 key={item.id}
-                className="group relative rounded-3xl overflow-hidden bg-[#0A101D] border border-white/10 hover:border-sky-500/50 shadow-2xl transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_20px_45px_rgba(56,189,248,0.15)] flex flex-col h-[460px]"
+                className="group relative rounded-3xl overflow-hidden bg-[#0A101D] border border-white/10 hover:border-sky-500/50 shadow-2xl transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_20px_45px_rgba(56,189,248,0.15)] flex flex-col min-h-[380px] sm:min-h-[430px] lg:min-h-[460px]"
               >
                 {/* Clickable Overlay Link */}
                 <Link

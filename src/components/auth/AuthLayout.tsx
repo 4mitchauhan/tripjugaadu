@@ -24,7 +24,7 @@ export function AuthLayout({
   children,
 }: AuthLayoutProps) {
   return (
-    <div className="pt-20 pb-12 px-4 sm:px-6 min-h-screen flex items-center justify-center bg-[#010611]">
+    <div className="pt-20 pb-12 px-3.5 sm:px-6 min-h-dvh flex items-center justify-center bg-[#010611]">
       <div className="w-full max-w-5xl rounded-3xl overflow-hidden border border-white/12 bg-[#071B3A]/45 shadow-[0_24px_60px_rgba(0,0,0,0.65)] grid grid-cols-1 lg:grid-cols-12">
         {/* Left Editorial Travel Panel */}
         <aside className="relative hidden lg:flex lg:col-span-5 flex-col justify-between p-8 xl:p-10 overflow-hidden bg-[#040E21]">

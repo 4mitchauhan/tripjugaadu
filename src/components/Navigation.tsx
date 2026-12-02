@@ -32,6 +32,25 @@ export default function Navigation() {
     setMobileMenuOpen(false);
   }, [pathname]);
 
+  // Escape key & background scroll lock for accessible mobile menu
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && mobileMenuOpen) {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [mobileMenuOpen]);
+
   return (
     <nav className={`nav ${isScrolled ? 'nav--glass' : 'nav--transparent'}`} id="main-nav">
       <div className="nav__inner">
@@ -146,9 +165,12 @@ export default function Navigation() {
           )}
 
           <button
+            type="button"
             className={`nav__hamburger ${mobileMenuOpen ? 'active' : ''}`}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle menu"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
           >
             <span></span>
             <span></span>
@@ -157,7 +179,13 @@ export default function Navigation() {
         </div>
       </div>
 
-      <div className={`nav__mobile-menu ${mobileMenuOpen ? 'active' : ''}`}>
+      <div
+        id="mobile-nav-drawer"
+        role="dialog"
+        aria-modal={mobileMenuOpen ? true : undefined}
+        aria-label="Mobile navigation menu"
+        className={`nav__mobile-menu ${mobileMenuOpen ? 'active' : ''}`}
+      >
         <Link href="/explore" className="nav__mobile-link">
           <Compass size={16} strokeWidth={1.8} className="inline mr-2 text-[var(--color-accent)]" />
           {t('nav.explore')}

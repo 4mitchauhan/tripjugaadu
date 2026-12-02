@@ -44,7 +44,7 @@ export function TripHeader({
         </h1>
         <p className="text-sm text-[#CBD5E1]">
           {itemCount > 0
-            ? `${itemCount} ${itemCount === 1 ? 'selection' : 'selections'} organized across ${cityCount} ${cityCount === 1 ? 'city' : 'cities'}`
+            ? `${itemCount} ${itemCount === 1 ? 'item' : 'items'} · ${cityCount} ${cityCount === 1 ? 'destination' : 'destinations'}`
             : 'All your selected stays, adventures, and experiences in one itinerary.'}
         </p>
       </div>

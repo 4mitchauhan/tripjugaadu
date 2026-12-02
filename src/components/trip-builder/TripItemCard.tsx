@@ -47,9 +47,11 @@ export function TripItemCard({
       ? 'Hotel / Stay'
       : item.type === 'transport'
       ? 'Transport'
-      : item.type === 'other'
+      : item.type === 'experience' || item.type === 'other'
       ? 'Experience'
-      : 'Activity';
+      : item.type === 'package'
+      ? 'Package'
+      : 'Adventure';
 
   const dateDisplay = isStay
     ? startDate && endDate

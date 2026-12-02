@@ -17,7 +17,7 @@ import {
   MessageCircle
 } from 'lucide-react';
 import { AddToTripButton } from '@/components/trip-cart/AddToTripButton';
-import { BookableItem } from '@/lib/tripCartTypes';
+import { BookableItem, resolveDestinationMeta } from '@/lib/tripCartTypes';
 
 /* ============================================================
    STAYS DATA STRUCTURE
@@ -544,10 +544,15 @@ export default function StaysSlider() {
             stay.locationTag.includes('TEHRI') ? 'Tehri Lake' :
             stay.location.split(',').pop()?.trim() || 'Himalayas';
 
+          const stayDest = resolveDestinationMeta(city || stay.location);
           const bookableStay: BookableItem = {
-            id: stay.id,
+            id: `stay-${stay.id}`,
+            itemId: stay.id,
+            itemType: 'STAY',
             type: 'stay',
-            city,
+            destinationId: stayDest.destinationId,
+            destinationName: stayDest.destinationName,
+            city: stayDest.destinationName,
             title: stay.name,
             image: stay.image,
             price: stay.numericPrice,

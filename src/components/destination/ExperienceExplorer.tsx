@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Sparkles, Star, Clock, MapPin, ArrowRight } from 'lucide-react';
 import { LocalExperienceItem } from '@/lib/destinationProfiles';
 import { AddToTripButton } from '@/components/trip-cart/AddToTripButton';
-import { BookableItem } from '@/lib/tripCartTypes';
+import { BookableItem, resolveDestinationMeta } from '@/lib/tripCartTypes';
 
 interface ExperienceExplorerProps {
   cityName: string;
@@ -166,10 +166,15 @@ export default function ExperienceExplorer({ cityName }: ExperienceExplorerProps
         {/* ── DYNAMIC EXPERIENCE GRID ── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filtered.map((item) => {
+            const destMeta = resolveDestinationMeta(cityName);
             const bookable: BookableItem = {
               id: `exp-${item.id}`,
-              type: 'activity',
-              city: cityName,
+              itemId: item.id,
+              itemType: 'EXPERIENCE',
+              type: 'experience',
+              destinationId: destMeta.destinationId,
+              destinationName: destMeta.destinationName,
+              city: destMeta.destinationName,
               title: item.title,
               image: item.image,
               price: item.numericPrice,

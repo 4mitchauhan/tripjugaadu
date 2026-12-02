@@ -576,28 +576,28 @@ export default function CheckoutPage() {
 
           {/* RIGHT COLUMN: City-grouped summary + Price breakdown */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="bg-[#07132B]/80 border border-white/10 rounded-3xl p-6 backdrop-blur-xl shadow-xl space-y-6">
+            <div className="bg-[#07132B]/80 border border-white/10 rounded-3xl p-4 sm:p-6 backdrop-blur-xl shadow-xl space-y-6">
               <div className="flex items-center justify-between pb-4 border-b border-white/10">
                 <h3 className="font-bold text-white uppercase tracking-wider text-xs">
                   Expedition Itinerary ({itemCount} {itemCount === 1 ? 'item' : 'items'})
                 </h3>
                 <span className="text-[11px] text-cyan-300 font-mono">
-                  {cityGroups.length} {cityGroups.length === 1 ? 'City' : 'Cities'}
+                  {cityGroups.length} {cityGroups.length === 1 ? 'Destination' : 'Destinations'}
                 </span>
               </div>
 
-              {/* Grouped by city */}
+              {/* Grouped by destination */}
               <div className="space-y-5 max-h-[480px] overflow-y-auto pr-1">
                 {cityGroups.map((group) => (
-                  <div key={group.city} className="border border-white/10 rounded-2xl p-4 bg-black/40">
+                  <div key={group.destinationId} className="border border-white/10 rounded-2xl p-4 bg-black/40">
                     <div className="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
                       <div className="flex items-center gap-2">
                         <MapPin size={15} className="text-cyan-400" />
-                        <span className="font-bold text-sm text-white">{group.city}</span>
+                        <span className="font-bold text-sm text-white">{group.destinationName}</span>
                         <span className="text-[11px] text-white/40">({group.items.length})</span>
                       </div>
                       <span className="text-xs font-mono text-cyan-300 font-bold">
-                        ₹{(group.subtotal ?? 0).toLocaleString('en-IN')}
+                        Subtotal — ₹{(group.subtotal ?? 0).toLocaleString('en-IN')}
                       </span>
                     </div>
 

@@ -21,7 +21,7 @@ export function MobileCheckoutBar({
   if (itemCount === 0) return null;
 
   return (
-    <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#071B3A]/95 backdrop-blur-xl border-t border-[var(--border-color)] px-4 py-3 shadow-lg">
+    <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#071B3A]/95 backdrop-blur-xl border-t border-[var(--border-color)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg">
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
         <div>
           <span className="text-lg font-bold text-[#F8FAFC] tabular-nums block leading-tight">

@@ -57,7 +57,7 @@ export default function AdventureSection({ destinationName, adventures }: Advent
             return (
               <div
                 key={adv.id}
-                className="group relative rounded-3xl overflow-hidden bg-[#07132B]/90 border border-white/10 hover:border-cyan-400/50 shadow-xl transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_20px_45px_rgba(6,182,212,0.2)] flex flex-col justify-between h-[450px]"
+                className="group relative rounded-3xl overflow-hidden bg-[#07132B]/90 border border-white/10 hover:border-cyan-400/50 shadow-xl transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_20px_45px_rgba(6,182,212,0.2)] flex flex-col justify-between min-h-[380px] sm:min-h-[420px] lg:min-h-[450px]"
               >
                 {/* Image Container with Zoom */}
                 <div className="absolute inset-0 z-0">

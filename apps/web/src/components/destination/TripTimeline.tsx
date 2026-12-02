@@ -112,7 +112,7 @@ export default function TripTimeline({ cityName, slots = DEFAULT_SLOTS }: TripTi
           {slots.map((slot, index) => (
             <div
               key={index}
-              className="group relative rounded-3xl overflow-hidden bg-slate-900 border border-white/10 hover:border-sky-500/50 shadow-xl transition-all duration-300 hover:-translate-y-2 flex flex-col justify-between h-[360px]"
+              className="group relative rounded-3xl overflow-hidden bg-slate-900 border border-white/10 hover:border-sky-500/50 shadow-xl transition-all duration-300 hover:-translate-y-2 flex flex-col justify-between min-h-[300px] sm:min-h-[340px] lg:min-h-[360px]"
             >
               {/* Background Photo */}
               <div className="absolute inset-0 z-0">

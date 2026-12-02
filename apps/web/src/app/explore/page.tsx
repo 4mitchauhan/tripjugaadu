@@ -529,93 +529,106 @@ function ExploreContent() {
             ))}
           </div>
 
-          {/* The Wall Grid: Strict Proportional 16:10 Fitted Cards */}
+          {/* The Wall Grid: Spacious Flex-Flow Destination Cards */}
           <div className="places-wall-grid">
             {filteredWallPlaces.map((place) => {
               const favorited = isFavorite(place.id);
+              const inTrip = isInTrip(`place-${place.id}`);
               return (
-                <div key={place.id} className="place-wall-card group">
-                  <div className="place-wall-card__media">
-                    <img
-                      src={place.image}
-                      alt={place.name}
-                      className="place-wall-card__img"
-                      loading="lazy"
-                    />
-                    <div className="place-wall-card__gradient" />
+                <article key={place.id} className="place-wall-card group">
+                  {/* Layer 1: Full-Bleed Background Image */}
+                  <img
+                    src={place.image}
+                    alt={place.name}
+                    className="place-wall-card__img"
+                    loading="lazy"
+                  />
 
-                    {/* Top Row: Rank Badge & Wishlist Heart */}
-                    <div className="place-wall-card__top">
-                      <span className="place-wall-card__rank">{place.rank}</span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          toggleFavorite(place.id);
-                        }}
-                        className={`card-wishlist-btn ${favorited ? 'card-wishlist-btn--active' : ''}`}
-                        aria-label={favorited ? 'Remove from wishlist' : 'Add to wishlist'}
-                      >
-                        <Heart size={16} className={favorited ? 'fill-red-500 text-red-500' : ''} />
-                      </button>
-                    </div>
+                  {/* Layer 2: Multi-Stop Readability Gradient Overlay */}
+                  <div className="place-wall-card__gradient" aria-hidden="true" />
 
-                    {/* Bottom Content Body */}
-                    <div className="place-wall-card__body">
+                  {/* Layer 3: Independent Corner Favorite Button (44px touch target) */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      toggleFavorite(place.id);
+                    }}
+                    className={`place-wall-card__fav ${favorited ? 'place-wall-card__fav--active' : ''}`}
+                    aria-label={favorited ? `Remove ${place.name} from wishlist` : `Add ${place.name} to wishlist`}
+                  >
+                    <Heart size={18} className={favorited ? 'fill-red-500 text-red-500' : ''} />
+                  </button>
+
+                  {/* Layer 4: Normal-Flow Card Content */}
+                  <div className="place-wall-card__content">
+                    {/* Header: Rank, Location, Title (Right padding clears Favorite button) */}
+                    <header className="place-wall-card__header">
+                      <div className="place-wall-card__meta-row">
+                        <span className="place-wall-card__rank">{place.rank}</span>
+                        <span className="place-wall-card__rating">
+                          <Star size={12} className="fill-amber-400 text-amber-400" />
+                          <span>{place.rating.toFixed(1)}</span>
+                        </span>
+                      </div>
+
                       <div className="place-wall-card__location">
-                        <MapPin size={11} strokeWidth={2.5} />
+                        <MapPin size={12} strokeWidth={2.3} className="shrink-0" />
                         <span>{place.region} · {place.duration}</span>
                       </div>
 
                       <h3 className="place-wall-card__title">{place.name}</h3>
-                      <p className="place-wall-card__desc">{place.description}</p>
+                    </header>
 
-                      {/* Highlights */}
-                      <div className="place-wall-card__tags">
-                        {place.highlights.map((h, i) => (
-                          <span key={i} className="place-wall-card__tag">
-                            {h}
-                          </span>
-                        ))}
-                      </div>
+                    {/* Description: Dedicated Readable Line-Clamped Block */}
+                    <p className="place-wall-card__desc">{place.description}</p>
 
-                      {/* Card Actions */}
-                      <div className="place-wall-card__actions">
-                        <Link href={place.href} className="place-wall-card__cta">
-                          <span>Explore Place</span>
-                          <ArrowRight size={13} strokeWidth={2} />
-                        </Link>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleAddPlaceToTrip(place);
-                            }}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                              isInTrip(`place-${place.id}`)
-                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                                : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500 hover:text-black'
-                            }`}
-                          >
-                            <Plus size={12} />
-                            <span>{isInTrip(`place-${place.id}`) ? 'In Trip ✓' : '+ Add to Trip Plan'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleFilterByPlace(place.name)}
-                            className="text-xs text-[var(--text-muted)] hover:text-[var(--color-accent)] font-semibold transition-colors flex items-center gap-1 p-1"
-                            title="Filter expeditions in this place"
-                          >
-                            <ChevronRight size={14} />
-                          </button>
-                        </div>
+                    {/* Activity Chips: Clean Wrapping Row Below Description */}
+                    <div className="place-wall-card__tags">
+                      {place.highlights.map((h, i) => (
+                        <span key={i} className="place-wall-card__tag">
+                          {h}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Action Bar: Anchored via margin-top: auto, Separated by Divider */}
+                    <div className="place-wall-card__actions">
+                      <Link href={place.href} className="place-wall-card__cta">
+                        <span>Explore Place</span>
+                        <ArrowRight size={14} strokeWidth={2.2} />
+                      </Link>
+
+                      <div className="place-wall-card__btn-group">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleAddPlaceToTrip(place);
+                          }}
+                          className={`place-wall-card__add-btn ${
+                            inTrip ? 'place-wall-card__add-btn--active' : ''
+                          }`}
+                        >
+                          {inTrip ? <Check size={13} /> : <Plus size={13} />}
+                          <span>{inTrip ? 'In Trip Plan' : 'Add to Trip Plan'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleFilterByPlace(place.name)}
+                          className="place-wall-card__filter-btn"
+                          title={`Filter expeditions in ${place.name}`}
+                          aria-label={`Filter expeditions in ${place.name}`}
+                        >
+                          <ChevronRight size={16} />
+                        </button>
                       </div>
                     </div>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
@@ -843,8 +856,8 @@ function ExploreContent() {
 
       {/* ── SECTION 4: TRIP BUILDER CTA ── */}
       <section className="container px-4 mt-12">
-        <div className="p-8 md:p-12 rounded-2xl bg-gradient-to-r from-blue-950/70 via-slate-900/80 to-cyan-950/70 border border-cyan-500/30 backdrop-blur-xl flex flex-col md:flex-row items-center justify-between gap-8 shadow-2xl shadow-cyan-950/40">
-          <div className="max-w-xl text-center md:text-left">
+        <div className="p-6 sm:p-8 lg:p-12 rounded-2xl bg-gradient-to-r from-blue-950/70 via-slate-900/80 to-cyan-950/70 border border-cyan-500/30 backdrop-blur-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-8 shadow-2xl shadow-cyan-950/40">
+          <div className="max-w-xl text-center lg:text-left">
             <span className="text-xs uppercase font-bold tracking-widest text-cyan-400 block mb-2">
               Build Your Trip
             </span>
@@ -856,7 +869,7 @@ function ExploreContent() {
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 shrink-0">
+          <div className="flex flex-col sm:flex-row flex-wrap justify-center lg:justify-end gap-3 sm:gap-4 shrink-0">
             <Link href="/trip-builder" className="btn btn--primary text-xs uppercase px-7 py-3 rounded-xl flex items-center justify-center gap-2">
               <span>Start Trip Builder</span>
               <ArrowRight size={14} />

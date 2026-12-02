@@ -5,13 +5,197 @@
  * Items are automatically grouped by City in the Trip Builder cart.
  */
 
-export type ItemType = 'stay' | 'activity' | 'transport' | 'other';
+export type ItemType =
+  | 'stay'
+  | 'adventure'
+  | 'experience'
+  | 'package'
+  | 'activity'
+  | 'transport'
+  | 'other';
+
+export type CanonicalCartItemType =
+  | 'STAY'
+  | 'ADVENTURE'
+  | 'EXPERIENCE'
+  | 'PACKAGE'
+  | 'TRANSPORT'
+  | 'OTHER';
+
 export type PriceUnit = 'per person' | 'per night' | 'per group';
+
+export const BOOKABLE_ITEM_TYPES: ReadonlySet<string> = new Set([
+  'stay',
+  'adventure',
+  'experience',
+  'package',
+  'activity',
+  'transport',
+  'other',
+  'STAY',
+  'ADVENTURE',
+  'EXPERIENCE',
+  'PACKAGE',
+  'ACTIVITY',
+  'TRANSPORT',
+  'OTHER',
+]);
+
+export function toCanonicalItemType(type?: string): CanonicalCartItemType {
+  const t = String(type || '').trim().toLowerCase();
+  if (t === 'stay') return 'STAY';
+  if (t === 'adventure' || t === 'activity') return 'ADVENTURE';
+  if (t === 'experience') return 'EXPERIENCE';
+  if (t === 'package') return 'PACKAGE';
+  if (t === 'transport') return 'TRANSPORT';
+  return 'EXPERIENCE';
+}
+
+export function normalizeBaseItemId(rawId: string, itemType?: string): string {
+  const trimmed = String(rawId || '').trim().toLowerCase();
+  if (!trimmed) return '';
+  if (trimmed.includes(':')) {
+    const [, ...rest] = trimmed.split(':');
+    return rest.join(':');
+  }
+  const canonical = toCanonicalItemType(itemType);
+  if (canonical === 'ADVENTURE' && trimmed.startsWith('adv-')) return trimmed.slice(4);
+  if (canonical === 'STAY' && trimmed.startsWith('stay-')) return trimmed.slice(5);
+  if (canonical === 'EXPERIENCE' && trimmed.startsWith('exp-')) return trimmed.slice(4);
+  if (canonical === 'PACKAGE' && trimmed.startsWith('pkg-')) return trimmed.slice(4);
+  return trimmed;
+}
+
+export function getCartItemKey(itemTypeOrKey: string, itemId?: string): string {
+  if (itemId !== undefined) {
+    const canonical = toCanonicalItemType(itemTypeOrKey);
+    return `${canonical}:${normalizeBaseItemId(itemId, canonical)}`;
+  }
+  const raw = String(itemTypeOrKey || '').trim().toLowerCase();
+  if (raw.includes(':')) {
+    const [prefix, ...rest] = raw.split(':');
+    const canonical = toCanonicalItemType(prefix);
+    return `${canonical}:${normalizeBaseItemId(rest.join(':'), canonical)}`;
+  }
+  if (raw.startsWith('stay-')) return `STAY:${raw.slice(5)}`;
+  if (raw.startsWith('adv-')) return `ADVENTURE:${raw.slice(4)}`;
+  if (raw.startsWith('exp-')) return `EXPERIENCE:${raw.slice(4)}`;
+  if (raw.startsWith('pkg-')) return `PACKAGE:${raw.slice(4)}`;
+  return `ITEM:${raw}`;
+}
+
+export interface DestinationMeta {
+  destinationId: string;
+  destinationName: string;
+}
+
+const DESTINATION_ALIAS_TABLE: Array<{ keywords: string[]; id: string; name: string }> = [
+  { keywords: ['rishikesh', 'shivpuri', 'tapovan', 'mohanchatti', 'mohan chatti', 'triveni', 'lakshman jhula', 'laxman jhula', 'ganga'], id: 'destination-rishikesh', name: 'Rishikesh' },
+  { keywords: ['tehri'], id: 'destination-tehri', name: 'Tehri' },
+  { keywords: ['ladakh', 'leh', 'pangong', 'nubra', 'zanskar', 'spangmik', 'khardung', 'chadar', 'markha'], id: 'destination-ladakh', name: 'Ladakh' },
+  { keywords: ['manali', 'solang', 'rohtang', 'hampta', 'old manali', 'vashisht'], id: 'destination-manali', name: 'Manali' },
+  { keywords: ['kasol', 'parvati', 'kheerganga', 'tosh', 'malana', 'chalal'], id: 'destination-kasol', name: 'Kasol' },
+  { keywords: ['goa', 'assagao', 'palolem', 'baga', 'anjuna', 'panaji', 'calangute', 'grande island', 'chorao'], id: 'destination-goa', name: 'Goa' },
+  { keywords: ['mussoorie', 'landour', 'dhanaulti'], id: 'destination-mussoorie', name: 'Mussoorie' },
+  { keywords: ['bir', 'billing'], id: 'destination-bir-billing', name: 'Bir Billing' },
+  { keywords: ['spiti', 'kaza', 'chandra taal'], id: 'destination-spiti-valley', name: 'Spiti Valley' },
+  { keywords: ['meghalaya', 'shillong', 'cherrapunji', 'dawki'], id: 'destination-meghalaya', name: 'Meghalaya' },
+  { keywords: ['jaipur', 'samode', 'amber'], id: 'destination-jaipur', name: 'Jaipur' },
+  { keywords: ['varanasi'], id: 'destination-varanasi', name: 'Varanasi' },
+  { keywords: ['munnar'], id: 'destination-munnar', name: 'Munnar' },
+  { keywords: ['nilgiris', 'bastar'], id: 'destination-nilgiris-bastar', name: 'Nilgiris / Bastar' },
+  { keywords: ['uttarakhand'], id: 'destination-rishikesh', name: 'Rishikesh' },
+  { keywords: ['himachal'], id: 'destination-himachal', name: 'Himachal Pradesh' },
+];
+
+const KNOWN_CITY_PLACE_IDS = new Set([
+  'place-rishikesh',
+  'place-ladakh',
+  'place-manali',
+  'place-kasol',
+  'place-goa',
+  'place-mussoorie',
+  'place-bir-billing',
+  'place-spiti-valley',
+  'place-meghalaya',
+  'place-tehri',
+  'place-himachal',
+]);
+
+export function resolveDestinationMeta(
+  locationOrCity?: string,
+  explicitDestinationId?: string
+): DestinationMeta {
+  const idRaw = String(explicitDestinationId || '').trim().toLowerCase();
+  if (idRaw) {
+    const byId = DESTINATION_ALIAS_TABLE.find(
+      (entry) => entry.id === idRaw || entry.id === `destination-${idRaw}`
+    );
+    if (byId) {
+      return {
+        destinationId: byId.id,
+        destinationName: locationOrCity?.trim() || byId.name,
+      };
+    }
+  }
+
+  const normalized = String(locationOrCity || '').trim().toLowerCase();
+  if (normalized) {
+    const matched = DESTINATION_ALIAS_TABLE.find((entry) =>
+      entry.keywords.some((kw) => normalized.includes(kw))
+    );
+    if (matched) {
+      return {
+        destinationId: matched.id,
+        destinationName: matched.name,
+      };
+    }
+    const slug = normalized
+      .replace(/^destination-/, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    return {
+      destinationId: `destination-${slug || 'india'}`,
+      destinationName: String(locationOrCity).split(',')[0].trim() || 'India',
+    };
+  }
+
+  return {
+    destinationId: 'destination-india',
+    destinationName: 'India',
+  };
+}
+
+export function isDestinationLevelEntry(candidate: {
+  id?: string;
+  itemId?: string;
+  type?: string;
+  itemType?: string;
+  category?: string;
+}): boolean {
+  const typeLower = String(candidate.itemType || candidate.type || '').trim().toLowerCase();
+  if (typeLower === 'destination' || typeLower === 'city' || typeLower === 'place-wall') {
+    return true;
+  }
+  const catLower = String(candidate.category || '').trim().toLowerCase();
+  if (catLower === 'destination blueprint' || catLower === 'destination') {
+    return true;
+  }
+  const idLower = String(candidate.itemId || candidate.id || '').trim().toLowerCase();
+  if (KNOWN_CITY_PLACE_IDS.has(idLower) || idLower.startsWith('dest-') || idLower.startsWith('destination-')) {
+    return true;
+  }
+  return false;
+}
 
 export interface BookableItem {
   id: string;
+  itemId?: string; // Raw underlying catalog inventory ID
+  itemType?: CanonicalCartItemType;
   type: ItemType;
-  city: string; // e.g. 'Manali', 'Goa', 'Jaipur'
+  destinationId?: string; // Stable canonical destination ID used for grouping
+  destinationName?: string; // Human-readable destination heading
+  city: string; // Display city alias (synced with destinationName)
   title: string;
   image: string;
   price: number; // numeric price in INR
@@ -27,6 +211,11 @@ export interface BookableItem {
 
 export interface TripCartItem {
   cartItemId: string; // Unique instance ID: itemId + dates
+  itemKey?: string; // Canonical `${itemType}:${itemId}` key
+  itemType?: CanonicalCartItemType;
+  itemId?: string;
+  destinationId: string;
+  destinationName: string;
   item: BookableItem;
   startDate?: string; // ISO date string 'YYYY-MM-DD' (check-in for stays, tour date for activities)
   endDate?: string;   // ISO date string 'YYYY-MM-DD' (check-out for stays)
@@ -38,6 +227,8 @@ export interface TripCartItem {
 }
 
 export interface CityTripGroup {
+  destinationId: string;
+  destinationName: string;
   city: string;
   items: TripCartItem[];
   subtotal: number;
